@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { dkDeductionSummary, formatDKTaxId } from "./dkTaxDeductions";
+import { deductionSummary, formatDKTaxId } from "./taxDeductions";
 
-describe("dkDeductionSummary", () => {
+describe("deductionSummary", () => {
   it("keeps only years with donations and sums them", () => {
-    const summary = dkDeductionSummary({
+    const summary = deductionSummary({
       taxDeductions: [
         { year: 2026, sumDonations: 18000, deduction: 18000, benefit: 4554 },
         { year: 2025, sumDonations: 0, deduction: 0, benefit: 0 },
@@ -16,7 +16,7 @@ describe("dkDeductionSummary", () => {
   });
 
   it("returns no years and zero totals when the unit has no deductions", () => {
-    expect(dkDeductionSummary({ taxDeductions: undefined } as never)).toEqual({
+    expect(deductionSummary({ taxDeductions: undefined } as never)).toEqual({
       years: [],
       totals: { sumDonations: 0, deduction: 0, benefit: 0 },
     });

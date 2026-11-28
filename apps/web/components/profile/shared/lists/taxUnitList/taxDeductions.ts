@@ -2,14 +2,14 @@ import type { TaxUnit } from "../../../../../models";
 
 type Deduction = NonNullable<TaxUnit["taxDeductions"]>[number];
 
-export type DKDeductionSummary = {
+export type DeductionSummary = {
   /** Years with donations, as the API returns them (newest first). */
   years: Deduction[];
   totals: { sumDonations: number; deduction: number; benefit: number };
 };
 
-/** The years a Danish tax unit gave in, and the sums over them, for the desktop and mobile lists. */
-export function dkDeductionSummary(unit: Pick<TaxUnit, "taxDeductions">): DKDeductionSummary {
+/** The years a tax unit gave in, and the sums over them, for the desktop and mobile lists. */
+export function deductionSummary(unit: Pick<TaxUnit, "taxDeductions">): DeductionSummary {
   const years = unit.taxDeductions?.filter((year) => year.sumDonations > 0) ?? [];
   const sum = (pick: (year: Deduction) => number) =>
     years.reduce((acc, year) => acc + pick(year), 0);

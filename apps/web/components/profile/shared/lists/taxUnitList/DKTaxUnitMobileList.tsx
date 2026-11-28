@@ -4,8 +4,8 @@ import type { TaxUnit } from "../../../../../models";
 import { TaxUnitEditModal } from "../../TaxUnitModal/TaxUnitEditModal";
 import { GenericList } from "../GenericList";
 import type { ListRow } from "../GenericListRow";
-import { DKTaxUnitMobileDetails } from "./DKTaxUnitMobileDetails";
-import { formatDKTaxId } from "./dkTaxDeductions";
+import { TaxUnitMobileDetails } from "./TaxUnitMobileDetails";
+import { formatDKTaxId } from "./taxDeductions";
 
 export const DKTaxUnitMobileList: React.FC<{
   taxUnits: TaxUnit[];
@@ -47,7 +47,7 @@ export const DKTaxUnitMobileList: React.FC<{
         }
       },
       details: (
-        <DKTaxUnitMobileDetails
+        <TaxUnitMobileDetails
           taxUnit={unit}
           numberOfDonationsLabel={numberOfDonationsLabel}
           sumDonationsLabel={sumDonationsLabel}

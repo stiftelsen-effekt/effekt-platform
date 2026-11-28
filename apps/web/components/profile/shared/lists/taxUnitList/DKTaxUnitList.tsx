@@ -7,7 +7,7 @@ import { useMainLocale } from "../../../../../context/MainLocaleContext";
 import { TaxUnitEditModal } from "../../TaxUnitModal/TaxUnitEditModal";
 import { GenericList } from "../GenericList";
 import { ListRow } from "../GenericListRow";
-import { dkDeductionSummary, formatDKTaxId } from "./dkTaxDeductions";
+import { deductionSummary, formatDKTaxId } from "./taxDeductions";
 
 export const DKTaxUnitList: React.FC<{
   taxUnits: TaxUnit[];
@@ -44,7 +44,7 @@ export const DKTaxUnitList: React.FC<{
     },
   ];
 
-  const { years: filteredDeductions, totals } = dkDeductionSummary(unit);
+  const { years: filteredDeductions, totals } = deductionSummary(unit);
 
   const contextOptions = [{ label: "Rediger", icon: <Edit2 size={16} /> }];
 
