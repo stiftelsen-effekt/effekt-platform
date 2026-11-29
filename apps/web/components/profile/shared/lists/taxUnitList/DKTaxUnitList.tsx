@@ -82,7 +82,7 @@ export const DKTaxUnitList: React.FC<{
     id: `${unit.id.toString()}total`,
     defaultExpanded: false,
     cells: [
-      { value: "Totalt" },
+      { value: "I alt" },
       { value: formatKroner(countDonations) },
       { value: formatKroner(totals.deduction) },
       { value: formatKroner(totals.benefit) },

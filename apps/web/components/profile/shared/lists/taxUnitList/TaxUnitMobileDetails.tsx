@@ -19,7 +19,10 @@ export const TaxUnitMobileDetails: React.FC<{
   sumTaxDeductionsLabel,
   sumTaxBenefitLabel,
 }) => {
-  const locale = getFormattingLocale(useMainLocale());
+  const mainLocale = useMainLocale();
+  const locale = getFormattingLocale(mainLocale);
+  // Danish says "I alt" where Norwegian and Swedish say "Totalt"
+  const totalLabel = mainLocale === "dk" ? "I alt" : "Totalt";
   const kroner = (amount: number) => thousandize(Math.round(amount), locale) + " kr";
   const { years, totals } = deductionSummary(taxUnit);
   const count = thousandize(Math.round(toNumber(taxUnit.numDonations)), locale);
@@ -53,7 +56,7 @@ export const TaxUnitMobileDetails: React.FC<{
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row">Totalt</th>
+            <th scope="row">{totalLabel}</th>
             <td>{kroner(totals.sumDonations)}</td>
             <td>{kroner(totals.deduction)}</td>
             <td>{kroner(totals.benefit)}</td>
