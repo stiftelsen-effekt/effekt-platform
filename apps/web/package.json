@@ -45,7 +45,7 @@
     "@upstash/redis": "^1.41.0",
     "cookies-next": "^6.1.1",
     "d3": "^7.9.2",
-    "html-react-parser": "^6.1.9",
+    "html-react-parser": "^6.1.10",
     "katex": "catalog:",
     "luxon": "catalog:",
     "next": "^16.4.6",
