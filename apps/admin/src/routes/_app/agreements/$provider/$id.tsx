@@ -113,6 +113,8 @@ type AgreementFacts = {
   lastUpdated: string | null;
   cancelled: string | null;
   pausedUntil: string | null;
+  /** The fundraiser this agreement's KID was started through, if any */
+  fundraiserId?: number;
 };
 
 type Payment = {
@@ -291,6 +293,17 @@ function AgreementLayout({
                   {facts.KID}
                 </Link>
               </Property>
+              {facts.fundraiserId != null && (
+                <Property label="Fundraiser">
+                  <Link
+                    to="/fundraisers/$id"
+                    params={{ id: String(facts.fundraiserId) }}
+                    className="text-accent hover:underline focus-ring rounded-xs"
+                  >
+                    #{facts.fundraiserId}
+                  </Link>
+                </Property>
+              )}
               <Property label="Agreement ID">
                 <CopyValue value={facts.id} label="agreement ID" />
               </Property>
@@ -505,6 +518,7 @@ function VippsAgreementPage({ id }: { id: string }) {
     lastUpdated: null,
     cancelled: toIso(listRow?.cancelled),
     pausedUntil: listRow?.pausedUntil ?? null,
+    fundraiserId: distribution.data?.fundraiserId,
   };
   const subject = { type: "vipps" as const, ...facts };
   const stopped = facts.status === "stopped";
@@ -753,6 +767,7 @@ function AvtaleGiroAgreementPage({ id }: { id: string }) {
     lastUpdated: toIso(a.last_updated),
     cancelled: toIso(a.cancelled),
     pausedUntil: null,
+    fundraiserId: a.distribution.fundraiserId,
   };
   const subject = { type: "avtalegiro" as const, ...facts };
 

@@ -25,6 +25,7 @@ export const agreementsList = defineList({
     q: param.text,
     kid: param.text,
     campaignCode: param.text,
+    fundraiser: param.boolean,
     provider: param.list(listProviders),
     status: param.list(listStatuses),
     amount: param.range,
@@ -65,6 +66,7 @@ export function toAgreementFilter(filters: AgreementListFilters): AgreementApiFi
     donor: q && !qIsKid ? q : undefined,
     KID: filters.kid?.trim() || (qIsKid ? q : undefined),
     campaignCode: filters.campaignCode,
+    fundraiser: filters.fundraiser,
   };
   return Object.fromEntries(
     Object.entries(filter).filter(([, value]) => value !== undefined),
@@ -92,6 +94,7 @@ export function fromListRow(row: AgreementListApiRow): AgreementRow {
     href: `/agreements/${row.provider}/${row.id}`,
     orgSplit: row.orgSplit,
     campaignCode: row.campaignCode,
+    fundraiser: row.fundraiser,
   };
 }
 

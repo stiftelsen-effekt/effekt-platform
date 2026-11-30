@@ -65,6 +65,8 @@ export type AgreementRow = {
   pausedUntil: string | null;
   /** Distinct campaign/referral codes attached to this agreement's KID, most recent first */
   campaignCode: string | null;
+  /** Whether the agreement's KID was started through a fundraiser */
+  fundraiser: boolean;
 };
 
 export type AgreementFilter = {
@@ -85,6 +87,8 @@ export type AgreementFilter = {
   ids?: string[];
   /** Partial match on the agreement's campaign/referral code */
   campaignCode?: string;
+  /** Only agreements started through a fundraiser (true) or not (false) */
+  fundraiser?: boolean;
 };
 
 export type AgreementStatistics = {
@@ -136,9 +140,11 @@ const providerQueries: Record<AgreementProvider, string> = {
       CAST(NULL AS DATETIME) AS lastUpdatedDb,
       CAST(VA.cancellation_date AS DATETIME) AS cancelled,
       ${str("VA.paused_until_date")} AS pausedUntil,
-      ${str("CampaignCodes.campaign_codes")} AS campaignCode
+      ${str("CampaignCodes.campaign_codes")} AS campaignCode,
+      (D.Fundraiser_transaction_ID IS NOT NULL) AS fundraiser
     FROM Vipps_agreements VA
     INNER JOIN Donors ON Donors.ID = VA.donorID
+    INNER JOIN Distributions D ON D.KID = VA.KID
     ${campaignCodesJoin} ON CampaignCodes.KID = VA.KID`,
 
   avtalegiro: `
@@ -161,7 +167,8 @@ const providerQueries: Record<AgreementProvider, string> = {
       AG.last_updated AS lastUpdatedDb,
       CAST(AG.cancelled AS DATETIME) AS cancelled,
       ${str("NULL")} AS pausedUntil,
-      ${str("CampaignCodes.campaign_codes")} AS campaignCode
+      ${str("CampaignCodes.campaign_codes")} AS campaignCode,
+      (D.Fundraiser_transaction_ID IS NOT NULL) AS fundraiser
     FROM Avtalegiro_agreements AG
     INNER JOIN Distributions D ON D.KID = AG.KID
     INNER JOIN Donors ON Donors.ID = D.Donor_ID
@@ -211,6 +218,7 @@ function buildQuery(filter: AgreementFilter) {
   if (filter.KID) add("KID LIKE ?", `%${escapeLike(filter.KID)}%`);
   if (filter.ids?.length) add("id IN (?)", filter.ids);
   if (filter.campaignCode) add("campaignCode LIKE ?", `%${escapeLike(filter.campaignCode)}%`);
+  if (filter.fundraiser !== undefined) add("fundraiser = ?", filter.fundraiser ? 1 : 0);
 
   return {
     from: `(${union}) AS A`,
@@ -219,9 +227,10 @@ function buildQuery(filter: AgreementFilter) {
   };
 }
 
-/** amount is a DECIMAL, which mysql2 returns as a string */
-type AgreementQueryRow = Omit<AgreementRow, "amount"> & {
+/** amount is a DECIMAL, which mysql2 returns as a string; fundraiser is a 0/1 expression */
+type AgreementQueryRow = Omit<AgreementRow, "amount" | "fundraiser"> & {
   amount: string;
+  fundraiser: number;
   /** created and lastUpdated in the DB clock (column defaults), see osloDays.ts */
   createdDb: Date | null;
   lastUpdatedDb: Date | null;
@@ -283,6 +292,7 @@ async function getList(options: {
       cancelled: row.cancelled,
       pausedUntil: row.pausedUntil,
       campaignCode: row.campaignCode,
+      fundraiser: Boolean(row.fundraiser),
     })),
     statistics: {
       count,

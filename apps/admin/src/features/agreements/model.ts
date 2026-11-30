@@ -42,6 +42,8 @@ export type AgreementRow = {
   orgSplit?: OrgSplitRow[];
   /** Campaign/referral code(s) attached to the agreement's KID; only from agreements.list. */
   campaignCode?: string | null;
+  /** Whether the agreement's KID was started through a fundraiser; only from agreements.list. */
+  fundraiser?: boolean;
 };
 
 const vippsStatus: Record<string, AgreementStatus> = {

@@ -75,6 +75,7 @@ describe("fromListRow", () => {
       pausedUntil: "2026-12-01",
       orgSplit: [],
       campaignCode: null,
+      fundraiser: false,
     });
     expect(row).toMatchObject({
       key: "vipps:agr_1",
