@@ -37,19 +37,16 @@ describe("matching rules", () => {
   it("validates and converts the form", () => {
     const form = {
       salesLocation: " Shop ",
-      message: " Julegave ",
+      message: "",
       KID: " 12345 ",
       from: "2026-10-01",
       to: "2026-12-31",
       precedence: "",
     };
     expect(Object.values(validateMatchingRule(form)).filter(Boolean)).toEqual([]);
-    expect(validateMatchingRule({ ...form, message: " " }).message).toBe(
-      "Enter the message the payments have",
-    );
     expect(matchingRuleInput(form)).toEqual({
       salesLocation: "Shop",
-      message: "Julegave",
+      message: null,
       resolveKID: "12345",
       periodFrom: "2026-10-01",
       periodTo: "2026-12-31",

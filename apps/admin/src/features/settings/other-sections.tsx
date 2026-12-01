@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PencilIcon, PlusIcon, ScaleIcon, Trash2Icon } from "lucide-react";
+import { Callout } from "@/components/domain/callout";
 import { ConfirmDialog } from "@/components/domain/confirm-dialog";
 import { CopyValue } from "@/components/domain/copy-value";
 import { EmptyState } from "@/components/domain/empty-state";
@@ -109,12 +110,18 @@ function MatchingRuleFields({
       </Field>
       <Field
         label="Message"
-        required
-        hint="The payment's message, e.g. a fundraiser name. Case does not matter"
+        hint="Leave empty to match any message. Case does not matter"
         error={errors.message}
       >
         <Input value={values.message} onChange={(e) => set({ message: e.target.value })} />
       </Field>
+      {values.message.trim() === "" && (
+        <Callout tone="warning" title="Every payment from this sales location">
+          Without a message, all payments from the sales location that arrive without a KID go to
+          this KID, also from donors we know. Use it only for a sales location that belongs to one
+          fundraiser, not for one where regular donors pay.
+        </Callout>
+      )}
       <Field
         label="KID"
         required
@@ -175,9 +182,9 @@ export function MatchingRulesSection() {
         <>
           <p>
             A rule registers Vipps payments that arrive without a KID: payments from the sales
-            location with the rule's message go to the rule's KID while the rule is in effect. When
-            several rules match, the highest precedence wins. Payments without a message are never
-            matched, so they can be registered to the right donor in the review queue.
+            location (and with the message, if set) go to the rule's KID while the rule is in
+            effect. When several rules match, the highest precedence wins. A rule with a message
+            never takes payments without one.
           </p>
           <p className="mt-2">
             Rules apply when a Vipps report is imported, only if the rule covers the report's whole
@@ -259,9 +266,7 @@ export function MatchingRulesSection() {
                   >
                     <TableCell className="font-semibold">{rule.salesLocation ?? "–"}</TableCell>
                     <TableCell>
-                      {rule.message ?? (
-                        <span className="text-muted-foreground">None (never applied)</span>
-                      )}
+                      {rule.message ?? <span className="text-muted-foreground">Any</span>}
                     </TableCell>
                     <TableCell>
                       <CopyValue value={rule.resolveKID} label="KID" />

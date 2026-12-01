@@ -224,19 +224,18 @@ const normaliseMessage = (message: string | null | undefined) =>
     .toLowerCase();
 
 /**
- * A rule only applies to payments whose message is the rule's message (ignoring case and
- * surrounding spaces). A rule without a message, or a payment without one, never matches:
- * those payments are often from donors we know, and go to the review queue to be registered
- * to the right KID instead of to a shared one.
+ * A rule without a message takes every payment from its sales location (a sales location that
+ * belongs to one fundraiser). A rule with a message only takes payments with that message
+ * (ignoring case and surrounding spaces), never those without one: a payment without a message
+ * is often from a donor we know, and goes to the review queue to be registered to the right KID.
  */
 function checkForMatchingParsingRule(transaction, rules: VippsParsingRule[]) {
   const message = normaliseMessage(transaction.message);
-  if (message === "") return false;
   for (let i = 0; i < rules.length; i++) {
     let rule = rules[i];
+    if (rule.salesLocation != transaction.location) continue;
     const ruleMessage = normaliseMessage(rule.message);
-    if (rule.salesLocation == transaction.location && ruleMessage !== "" && ruleMessage === message)
-      return { KID: rule.resolveKID };
+    if (ruleMessage === "" || ruleMessage === message) return { KID: rule.resolveKID };
   }
   return false;
 }

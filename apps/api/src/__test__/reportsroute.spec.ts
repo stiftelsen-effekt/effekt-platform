@@ -134,7 +134,7 @@ describe("Vipps route handles report correctly", () => {
     expect(content.invalidTransactions.map((t) => t.transaction.amount)).toStrictEqual([15, 200]);
   });
 
-  it("Never registers payments through a rule without a message", async () => {
+  it("Registers every payment from a fundraiser's sales location through a rule without a message", async () => {
     parsingRulesStub.mockResolvedValue([
       {
         salesLocation: "Gi Effektivt.",
@@ -145,11 +145,25 @@ describe("Vipps route handles report correctly", () => {
 
     const json = await runVipps("Vipps Details June 2026");
 
-    expect(addStub).toHaveBeenCalledTimes(1);
-    expect(addStub.mock.calls[0][0]).toBe(62354782);
+    expect(addStub).toHaveBeenCalledTimes(4);
+    expect(addStub.mock.calls.map((call) => call[0])).toStrictEqual([
+      12345678, 62354782, 12345678, 12345678,
+    ]);
     const { content } = (json.mock.calls[0] as any[])[0];
-    expect(content.invalidTransactions).toHaveLength(3);
-    expect(queueStub).toHaveBeenCalledOnce();
+    expect(content.invalidTransactions).toHaveLength(0);
+  });
+
+  it("Takes the first rule by precedence, a message rule only for its message", async () => {
+    parsingRulesStub.mockResolvedValue([
+      { salesLocation: "Gi Effektivt.", message: "Elvebakken innsamling", resolveKID: 11111111 },
+      { salesLocation: "Gi Effektivt.", message: null, resolveKID: 22222222 },
+    ]);
+
+    await runVipps("Vipps Details June 2026");
+
+    expect(addStub.mock.calls.map((call) => call[0])).toStrictEqual([
+      22222222, 62354782, 11111111, 22222222,
+    ]);
   });
 
   afterAll(() => {
