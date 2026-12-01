@@ -271,6 +271,23 @@ describe("tRPC donations router", () => {
       expect(setTaxUnit).not.toHaveBeenCalled();
     });
 
+    it("won't move a fundraiser donation to another donor", async () => {
+      stubLookups();
+      vi.spyOn(DAO.donations, "getByID").mockResolvedValue({
+        ...existingDonation,
+        fundraiserId: 5,
+      } as any);
+      const update = vi.spyOn(DAO.donations, "update").mockResolvedValue(undefined);
+      const updateDonor = vi.spyOn(DAO.donations, "updateDonorId").mockResolvedValue(undefined);
+
+      await expectTrpcError(
+        admin().donations.update({ id: 42, distribution: { ...distribution, donorId: 8 } }),
+        "BAD_REQUEST",
+      );
+      expect(update).not.toHaveBeenCalled();
+      expect(updateDonor).not.toHaveBeenCalled();
+    });
+
     it("validates references and amounts before updating", async () => {
       const lookups = stubLookups();
       vi.spyOn(DAO.donations, "getByID").mockResolvedValue(existingDonation as any);

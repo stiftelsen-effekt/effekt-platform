@@ -202,6 +202,20 @@ export const donationsRouter = router({
     .mutation(async ({ input }) => {
       const existingDonation = await getDonationOrThrow(input.id);
 
+      // A fundraiser donation keeps its own KID when its distribution changes, so moving it would
+      // leave the KID on the old donor
+      if (
+        input.distribution &&
+        input.distribution.donorId !== existingDonation.donorId &&
+        existingDonation.fundraiserId != null
+      ) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message:
+            "A fundraiser donation can't move to another donor; remove it from the fundraiser first",
+        });
+      }
+
       if (input.paymentId !== undefined) await assertPaymentMethodExists(input.paymentId);
       if (input.metaOwnerId !== undefined) await assertDataOwnerExists(input.metaOwnerId);
       if (

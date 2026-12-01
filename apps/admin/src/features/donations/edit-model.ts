@@ -32,6 +32,8 @@ export type EditDraft = {
   paymentId: string;
   externalRef: string;
   ownerId: string;
+  /** The donor the donation is on, null while none is picked. Part of the donation's distribution. */
+  donorId: number | null;
   /** The tax unit the donation is reported on, "" = none. Part of the donation's distribution. */
   taxUnitId: string;
   distribution: DistributionDraft;
@@ -49,6 +51,7 @@ export function editDraftFromDonation(donation: Donation, config: CauseAreaConfi
     paymentId: String(donation.paymentId),
     externalRef: donation.paymentExternalRef ?? "",
     ownerId: String(donation.metaOwnerId),
+    donorId: donation.donorId,
     taxUnitId: taxUnitValue(donation.distribution.taxUnitId),
     distribution: draftFromApi(config, donation.distribution),
   };
@@ -74,6 +77,12 @@ export function validateEdit(draft: EditDraft, original: Donation) {
         : draft.externalRef.trim().length > 32
           ? "At most 32 characters"
           : undefined,
+    donorId:
+      draft.donorId == null
+        ? "Choose the donor"
+        : draft.donorId !== original.donorId && original.fundraiserId != null
+          ? "A fundraiser donation can't move to another donor; remove it from the fundraiser first"
+          : undefined,
     distribution: validateDraft(draft.distribution).valid
       ? undefined
       : "The distribution must add up to 100 %",
@@ -91,6 +100,8 @@ type Lookups = {
   config: CauseAreaConfig[];
   paymentMethodName: (id: number) => string | undefined;
   ownerName: (id: number) => string | undefined;
+  /** The name of a donor the donation can be moved to */
+  donorName: (id: number) => string | undefined;
   /** The donor's tax unit by id, as the form lists it (name and masked number) */
   taxUnitName: (id: number) => string | undefined;
 };
@@ -114,7 +125,7 @@ export function describeDistribution(draft: DistributionDraft, config: CauseArea
 export function editChanges(
   original: Donation,
   draft: EditDraft,
-  { config, paymentMethodName, ownerName, taxUnitName }: Lookups,
+  { config, paymentMethodName, ownerName, donorName, taxUnitName }: Lookups,
 ): { input: DonationUpdate; changes: Change[] } {
   const input: DonationUpdate = { id: original.id };
   const changes: Change[] = [];
@@ -180,22 +191,33 @@ export function editChanges(
     });
   }
 
-  // The tax unit and the split are both part of the distribution: a change to either sends the
-  // whole distribution, and the donation moves to a KID with that donor, tax unit and split
+  // The donor, tax unit and split are all part of the distribution: a change to any of them sends
+  // the whole distribution, and the donation moves to a KID with that donor, tax unit and split
   const before = draftFromApi(config, original.distribution);
   const splitChanged = !sameDistribution(before, draft.distribution);
+  const donorId = draft.donorId ?? original.donorId;
+  const donorChanged = donorId !== original.donorId;
   const taxUnitBefore = taxUnitValue(original.distribution.taxUnitId);
   const taxUnitChanged = draft.taxUnitId !== taxUnitBefore;
-  if (splitChanged || taxUnitChanged) {
+  if (donorChanged) {
+    changes.push({
+      label: "Donor",
+      before: original.donor ?? `#${original.donorId}`,
+      after: donorName(donorId) ?? `#${donorId}`,
+    });
+  }
+  if (splitChanged || taxUnitChanged || donorChanged) {
     input.distribution = {
-      donorId: original.donorId,
+      donorId,
       // Unchanged, the stored value goes back as it is (an old KID can hold 0 for none, and the
-      // API matches the KID on it)
-      taxUnitId: taxUnitChanged
-        ? draft.taxUnitId
-          ? Number(draft.taxUnitId)
-          : null
-        : (original.distribution.taxUnitId ?? null),
+      // API matches the KID on it). A tax unit belongs to one donor, so a new donor takes the
+      // form's value.
+      taxUnitId:
+        taxUnitChanged || donorChanged
+          ? draft.taxUnitId
+            ? Number(draft.taxUnitId)
+            : null
+          : (original.distribution.taxUnitId ?? null),
       causeAreas: draftToApi(draft.distribution),
     };
   }

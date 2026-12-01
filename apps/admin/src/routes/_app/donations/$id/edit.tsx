@@ -27,6 +27,7 @@ import {
 } from "@/features/donations/edit-model";
 import { DonationFields } from "@/features/donations/donation-fields";
 import { TaxUnitSelect } from "@/features/donations/distribution-fields";
+import { DonorPicker } from "@/features/donations/donor-picker";
 import { maskSsn } from "@/features/donors/model";
 import { Field } from "@/components/ui/field";
 import { parseMoneyInput, serverErrors } from "@/features/donations/form";
@@ -137,6 +138,16 @@ function EditDonationForm({
   const [confirming, setConfirming] = useState(false);
   const [server, setServer] = useState<ReturnType<typeof serverErrors<EditField>>>({ fields: {} });
   const [saved, setSaved] = useState(false);
+  // The donor the donation is being moved to, if another: its name and tax units
+  const movingTo = draft.donorId != null && draft.donorId !== base.donorId ? draft.donorId : null;
+  const newDonor = useQuery({
+    ...trpc.donors.get.queryOptions({ donorId: movingTo ?? 0 }),
+    enabled: movingTo != null,
+  });
+  const newTaxUnits = useQuery({
+    ...trpc.donors.taxUnits.list.queryOptions({ donorId: movingTo ?? 0 }),
+    enabled: movingTo != null,
+  });
 
   const dirty = !saved && JSON.stringify(draft) !== JSON.stringify(initial);
   const errors = validateEdit(draft, base);
@@ -146,8 +157,12 @@ function EditDonationForm({
         config,
         paymentMethodName: (methodId) => paymentMethods.find((m) => m.id === methodId)?.name,
         ownerName: (ownerId) => owners.find((o) => o.id === ownerId)?.name,
+        donorName: (donorId) =>
+          newDonor.data?.id === donorId ? (newDonor.data.name ?? newDonor.data.email) : undefined,
         taxUnitName: (unitId) => {
-          const unit = taxUnits.data?.find((u) => u.id === unitId);
+          const unit = [...(taxUnits.data ?? []), ...(newTaxUnits.data ?? [])].find(
+            (u) => u.id === unitId,
+          );
           return unit && `${unit.name}${unit.ssn ? ` · ${maskSsn(unit.ssn)}` : ""}`;
         },
       })
@@ -176,7 +191,7 @@ function EditDonationForm({
         paymentExternalRef: "externalRef",
         metaOwnerId: "ownerId",
         distribution: "distribution",
-        donorId: "distribution",
+        donorId: "donorId",
         taxUnitId: "taxUnitId",
       });
       // Field problems are shown next to the field; anything else stays in the dialog.
@@ -224,8 +239,29 @@ function EditDonationForm({
         </PageSection>
         <PageSection
           title="Distribution"
-          description="If the tax unit or split differs, the donation moves to a KID with that tax unit and split (an existing one or a new one). Other donations on its current KID are not changed."
+          description="If the donor, tax unit or split differs, the donation moves to a KID with that donor, tax unit and split (an existing one or a new one). Other donations on its current KID are not changed."
         >
+          <Field
+            label="Donor"
+            required
+            hint={
+              base.fundraiserId != null
+                ? "Part of a fundraiser: remove it from the fundraiser to move it to another donor."
+                : "Moving the donation doesn't email a receipt; resend it from the donation afterwards."
+            }
+            error={shown("donorId")}
+            className="max-w-sm"
+          >
+            <DonorPicker
+              value={draft.donorId}
+              disabled={base.fundraiserId != null}
+              onChange={(donorId) => {
+                // A tax unit belongs to one donor: back on the original donor, its own comes back
+                set("donorId", donorId);
+                set("taxUnitId", donorId === base.donorId ? initial.taxUnitId : "");
+              }}
+            />
+          </Field>
           <Field
             label="Tax unit"
             hint="The donation is reported for the tax deduction on this tax unit."
@@ -233,7 +269,7 @@ function EditDonationForm({
             className="max-w-sm"
           >
             <TaxUnitSelect
-              donorId={base.donorId}
+              donorId={draft.donorId}
               value={draft.taxUnitId}
               onValueChange={(taxUnitId) => set("taxUnitId", taxUnitId)}
             />
