@@ -107,7 +107,12 @@ function MatchingRuleFields({
           onChange={(e) => set({ salesLocation: e.target.value })}
         />
       </Field>
-      <Field label="Message" hint="Leave empty to match any message" error={errors.message}>
+      <Field
+        label="Message"
+        required
+        hint="The payment's message, e.g. a fundraiser name. Case does not matter"
+        error={errors.message}
+      >
         <Input value={values.message} onChange={(e) => set({ message: e.target.value })} />
       </Field>
       <Field
@@ -170,8 +175,9 @@ export function MatchingRulesSection() {
         <>
           <p>
             A rule registers Vipps payments that arrive without a KID: payments from the sales
-            location (and with the message, if set) go to the rule's KID while the rule is in
-            effect. When several rules match, the highest precedence wins.
+            location with the rule's message go to the rule's KID while the rule is in effect. When
+            several rules match, the highest precedence wins. Payments without a message are never
+            matched, so they can be registered to the right donor in the review queue.
           </p>
           <p className="mt-2">
             Rules apply when a Vipps report is imported, only if the rule covers the report's whole
@@ -253,7 +259,9 @@ export function MatchingRulesSection() {
                   >
                     <TableCell className="font-semibold">{rule.salesLocation ?? "–"}</TableCell>
                     <TableCell>
-                      {rule.message ?? <span className="text-muted-foreground">Any</span>}
+                      {rule.message ?? (
+                        <span className="text-muted-foreground">None (never applied)</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <CopyValue value={rule.resolveKID} label="KID" />

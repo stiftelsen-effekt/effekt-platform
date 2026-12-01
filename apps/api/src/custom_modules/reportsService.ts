@@ -218,13 +218,24 @@ export async function processVippsReport(
   return { valid, invalid, invalidTransactions };
 }
 
+const normaliseMessage = (message: string | null | undefined) =>
+  String(message ?? "")
+    .trim()
+    .toLowerCase();
+
+/**
+ * A rule only applies to payments whose message is the rule's message (ignoring case and
+ * surrounding spaces). A rule without a message, or a payment without one, never matches:
+ * those payments are often from donors we know, and go to the review queue to be registered
+ * to the right KID instead of to a shared one.
+ */
 function checkForMatchingParsingRule(transaction, rules: VippsParsingRule[]) {
+  const message = normaliseMessage(transaction.message);
+  if (message === "") return false;
   for (let i = 0; i < rules.length; i++) {
     let rule = rules[i];
-    if (
-      rule.salesLocation == transaction.location &&
-      (rule.message == transaction.message || rule.message == null || transaction.message == "")
-    )
+    const ruleMessage = normaliseMessage(rule.message);
+    if (rule.salesLocation == transaction.location && ruleMessage !== "" && ruleMessage === message)
       return { KID: rule.resolveKID };
   }
   return false;
