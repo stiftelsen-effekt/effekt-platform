@@ -66,6 +66,7 @@ check every package; `pnpm api:test`, `pnpm web:test` and `pnpm admin:test` chec
 
 ## How we work
 
+- New here? Start with [CONTRIBUTING.md](CONTRIBUTING.md): the access you need and how to try changes safely.
 - Every change is a pull request to `main`, reviewed by the [code owners](.github/CODEOWNERS) of the files it touches.
 - Checks on each PR: `QualityAssurance` (Cloud Build: format, types and API tests), Semgrep, zizmor and the website's lint, unit and [e2e](docs/e2e.md) suites, including a full-stack run against a real API and database.
 - Add the `preview` label to get a full preview environment for the PR ([docs/preview-environments.md](docs/preview-environments.md)).
