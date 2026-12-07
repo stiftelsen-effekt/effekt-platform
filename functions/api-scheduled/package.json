@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "dependencies": {
     "@google-cloud/functions-framework": "catalog:",
-    "undici": "^8.12.3"
+    "undici": "^8.14.0"
   },
   "private": true,
   "engines": {
