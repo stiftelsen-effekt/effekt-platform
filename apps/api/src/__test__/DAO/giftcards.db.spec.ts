@@ -106,6 +106,12 @@ const isLocal = !!url && /@(127\.0\.0\.1|localhost)(:\d+)?\//.test(url);
     });
   });
 
+  it("reads Created (filled by MySQL's +02:00 clock) as the real instant", async () => {
+    const giftcard = await DAO.giftcards.getByKID(KID);
+    // Added in beforeEach just now: a raw read would be two hours late in production's zone
+    expect(Math.abs(giftcard!.created.getTime() - Date.now())).toBeLessThan(5 * 60_000);
+  });
+
   it("is paid only once the donations on the KID add up to its amount", async () => {
     await donate(100);
     expect(await DAO.giftcards.markPaid(KID, now)).toBe(false);

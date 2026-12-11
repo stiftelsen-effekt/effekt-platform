@@ -210,6 +210,11 @@ const mapProduct = (row: ProductRow): GiftcardProduct => ({
   active: row.Active === 1,
 });
 
+// Created and Last_updated are DB clock (osloDays.ts): read converted to UTC, under their own
+// names (the later column wins in mysql2's row object), like ADMIN_COLUMNS does
+const SELECT_GIFTCARD = `SELECT G.*, ${dbClockColumn("G.Created", "Created")},
+    ${dbClockColumn("G.Last_updated", "Last_updated")} FROM Giftcards AS G`;
+
 const mapGiftcard = (row: SqlResult<Giftcards>): Giftcard => ({
   id: row.ID,
   KID: row.KID,
@@ -282,23 +287,21 @@ export const giftcards = {
   },
 
   getByKID: async function (KID: string): Promise<Giftcard | null> {
-    const [rows] = await DAO.query<SqlResult<Giftcards>[]>(
-      `SELECT * FROM Giftcards WHERE KID = ?`,
-      [KID],
-    );
+    const [rows] = await DAO.query<SqlResult<Giftcards>[]>(`${SELECT_GIFTCARD} WHERE G.KID = ?`, [
+      KID,
+    ]);
     return rows.length > 0 ? mapGiftcard(rows[0]) : null;
   },
 
   getByCode: async function (code: string): Promise<Giftcard | null> {
-    const [rows] = await DAO.query<SqlResult<Giftcards>[]>(
-      `SELECT * FROM Giftcards WHERE Code = ?`,
-      [code],
-    );
+    const [rows] = await DAO.query<SqlResult<Giftcards>[]>(`${SELECT_GIFTCARD} WHERE G.Code = ?`, [
+      code,
+    ]);
     return rows.length > 0 ? mapGiftcard(rows[0]) : null;
   },
 
   getByID: async function (id: number): Promise<Giftcard | null> {
-    const [rows] = await DAO.query<SqlResult<Giftcards>[]>(`SELECT * FROM Giftcards WHERE ID = ?`, [
+    const [rows] = await DAO.query<SqlResult<Giftcards>[]>(`${SELECT_GIFTCARD} WHERE G.ID = ?`, [
       id,
     ]);
     return rows.length > 0 ? mapGiftcard(rows[0]) : null;
