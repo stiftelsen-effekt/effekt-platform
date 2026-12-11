@@ -58,6 +58,7 @@ const giftcard = (over: Partial<Giftcard> = {}): Giftcard => ({
   smsProviderId: null,
   lastError: null,
   senderNotifiedAt: null,
+  created: new Date("2026-12-01T09:55:00Z"),
   ...over,
 });
 
@@ -368,8 +369,13 @@ describe("getGiftForRecipient", () => {
   });
 
   it("shows a gift card whose bank transfer hasn't arrived yet, and hides a cancelled one", async () => {
-    const getByCode = lookup(giftcard({ status: "pending", paidAt: null }));
-    expect((await getGiftForRecipient("kxbmtrwpzd", now))?.recipientName).toBe("Mia");
+    const getByCode = lookup(
+      giftcard({ status: "pending", paidAt: null, sendAt: null, delivery: "pdf" }),
+    );
+    const unpaid = await getGiftForRecipient("kxbmtrwpzd", now);
+    expect(unpaid?.recipientName).toBe("Mia");
+    // Given when it was bought, not on whatever day the page is opened
+    expect(unpaid?.givenAt).toBe("2026-12-01T09:55:00.000Z");
     getByCode.mockResolvedValue(giftcard({ status: "cancelled" }));
     expect(await getGiftForRecipient("kxbmtrwpzd", now)).toBe(null);
   });

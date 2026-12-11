@@ -164,6 +164,8 @@ export type Giftcard = {
   smsProviderId: string | null;
   lastError: string | null;
   senderNotifiedAt: Date | null;
+  /** When it was bought (DB clock) */
+  created: Date;
 };
 
 export type NewGiftcard = Pick<
@@ -218,6 +220,7 @@ const mapGiftcard = (row: SqlResult<Giftcards>): Giftcard => ({
   smsProviderId: row.Sms_provider_ID,
   lastError: row.Last_error,
   senderNotifiedAt: row.Sender_notified_at,
+  created: row.Created,
 });
 
 const PRODUCT_SELECT = `

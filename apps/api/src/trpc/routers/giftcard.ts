@@ -77,8 +77,8 @@ export const giftcardRouter = router({
 
   /**
    * The gift card behind a recipient's link (gieffektivt.no/gave/<code>), for that page. The code
-   * is the only key (about 42 random bits); unpaid, cancelled, expired and unknown codes are all
-   * NOT_FOUND. Called by the website's server, never cached by it.
+   * is the only key (about 42 random bits); cancelled, expired and unknown codes are all
+   * NOT_FOUND (unpaid ones are shown). Called by the website's server, never cached by it.
    */
   gift: publicProcedure
     .input(giftcardGiftInput)

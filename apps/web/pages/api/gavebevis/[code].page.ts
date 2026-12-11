@@ -13,8 +13,8 @@ import { getDemoGift } from "../../../util/giftDemos";
  * The gift certificate filled in for one gift card: /api/gavebevis/<code>, linked from the
  * buyer's receipt e-mail and thank-you page. The product's PDF from Sanity with the number, names,
  * greeting, the recipient's link and its QR code (lib/giftcardCertificatePdf). Like the recipient's
- * page, only paid gift cards have one (the API answers NOT_FOUND for the rest), and the random code
- * is the only key.
+ * page, every gift card but a cancelled one has one, paid or not (the API answers NOT_FOUND for the
+ * rest), and the random code is the only key.
  */
 
 /** Read with the route: listed in next.config.ts's outputFileTracingIncludes */
@@ -53,6 +53,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (gift === null) return res.status(404).send("Fant ikke gavekortet");
   if (gift === "unavailable") return res.status(503).send("Prøv igjen om litt");
 
+  try {
+    return await sendCertificate(req, res, code, gift);
+  } catch (err) {
+    // Sanity's CDN, the font file or a broken template: logged, and a page that says to retry
+    console.error(`Gift certificate ${gift.product}: could not make the PDF`, err);
+    return res.status(503).send("Vi fikk ikke laget gavebeviset akkurat nå. Prøv igjen om litt.");
+  }
+}
+
+async function sendCertificate(
+  req: NextApiRequest,
+  res: NextApiResponse,
+  code: string,
+  gift: GiftcardGift,
+) {
   const templateUrl = await getGiftcardCertificateTemplateUrl(gift.product);
   if (!templateUrl) return res.status(404).send("Dette gavekortet har ikke noe gavebevis");
   const [template, font] = await Promise.all([
@@ -81,6 +96,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 }
 
 export const config = {
-  // The filled-in PDF carries the template's photo; some are close to 2 MB
-  api: { responseLimit: "8mb" },
+  // The filled-in PDF carries the template's photo (the largest is about 1.7 MB). Vercel refuses
+  // function responses over 4.5 MB whatever this says, so keep templates well under that
+  api: { responseLimit: "4.5mb" },
 };

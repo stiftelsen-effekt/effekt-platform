@@ -2,9 +2,9 @@ import { Gift } from "react-feather";
 import { defineArrayMember, defineField, defineType } from "sanity";
 
 /**
- * A gift card product (gavekort): the texts, pictures and self-fill PDF of one product, shared
+ * A gift card product (gavekort): the texts, pictures and certificate PDF of one product, shared
  * by the purchase block (giftcardwidget), the purchase details block (giftcardreceipt), the overview
- * cards (giftcarditem) and /gavekort/<slug>/gavebevis. The price per unit, the organization and
+ * cards (giftcarditem) and each gift card's certificate (/api/gavebevis/<code>). The price per unit, the organization and
  * the SMS text are in the API's Giftcard_products, linked by the slug: the slug must be the
  * product's Slug there. Labels for e-mail, tax deduction, newsletter, privacy policy, payment
  * methods and bank details come from a fundraiser widget configuration.
@@ -34,7 +34,7 @@ export default defineType({
       type: "slug",
       group: "product",
       description:
-        "Must be the gift card product's slug in the database (Giftcard_products.Slug), e.g. malaria. The certificate is at /gavekort/<slug>/gavebevis.",
+        "Must be the gift card product's slug in the database (Giftcard_products.Slug), e.g. malaria.",
       options: { source: "title" },
       validation: (Rule) =>
         Rule.required().custom((value) =>
@@ -92,7 +92,7 @@ export default defineType({
       type: "file",
       group: "product",
       description:
-        "The self-fill gift certificate. Buyers get a link to it in the receipt (/gavekort/<slug>/gavebevis).",
+        "The gift certificate template: a PDF with the form fields antall, antall_linje, mottaker, hilsen, avsender, lenke and qr, which are filled in for each gift card (apps/web/lib/giftcardCertificatePdf.ts). Buyers download it after the purchase and from the receipt.",
       options: { accept: "application/pdf" },
     }),
     defineField({

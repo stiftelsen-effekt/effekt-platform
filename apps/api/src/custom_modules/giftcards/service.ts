@@ -380,8 +380,9 @@ export type GiftForRecipient = {
 };
 
 /**
- * The gift card with this code for the recipient's page, or null: unknown code, not paid (or
- * cancelled), or older than GIFT_PAGE_DAYS. Each null looks the same to the caller.
+ * The gift card with this code for the recipient's page, or null: unknown code, cancelled, or
+ * older than GIFT_PAGE_DAYS. Unpaid ones are shown (we don't wait for bank transfers). Each null
+ * looks the same to the caller.
  */
 export async function getGiftForRecipient(
   code: string,
@@ -392,7 +393,8 @@ export async function getGiftForRecipient(
   // Unpaid ones too: a bank transfer takes days, and a gift bought on Christmas Eve is printed
   // the same evening. The payment follow-up e-mails remind buyers whose money doesn't arrive.
   if (!giftcard || giftcard.status === "cancelled") return null;
-  const givenAt = giftcard.sentAt ?? giftcard.sendAt ?? giftcard.paidAt ?? now;
+  // The purchase for a PDF gift card not paid yet (not today's date, which changed every visit)
+  const givenAt = giftcard.sentAt ?? giftcard.sendAt ?? giftcard.paidAt ?? giftcard.created;
   if (now.getTime() - givenAt.getTime() > GIFT_PAGE_DAYS * 24 * 60 * 60 * 1000) return null;
   const product = await DAO.giftcards.getProductByID(giftcard.productId);
   if (!product) return null;

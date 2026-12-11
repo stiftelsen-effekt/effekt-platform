@@ -1,6 +1,5 @@
 import {
   drawTextField,
-  layoutMultilineText,
   layoutSinglelineText,
   PDFDocument,
   PDFName,
@@ -81,7 +80,12 @@ export async function fillGiftCertificate(
   const font = await pdf.embedFont(fontBytes, { subset: false, features: { liga: false } });
 
   const form = pdf.getForm();
-  const set = (name: string, value: string) => textField(pdf, name)?.setText(value);
+  const set = (name: string, value: string) => {
+    const field = textField(pdf, name);
+    // A length limit in a template would make setText throw on a long name or greeting
+    field?.setMaxLength(undefined);
+    field?.setText(value);
+  };
   set(CERTIFICATE_FIELDS.recipient, drawableText(gift.recipientName, font));
   set(CERTIFICATE_FIELDS.message, drawableText(gift.message ?? "", font));
   set(CERTIFICATE_FIELDS.sender, drawableText(gift.senderName, font));
@@ -91,6 +95,13 @@ export async function fillGiftCertificate(
     const [{ box }] = widgetsOf(pdf, messageField);
     const text = messageField.getText() ?? "";
     messageField.setFontSize(fitFontSize(text, font, box, fieldFontSize(messageField)));
+  }
+  // A long name at a smaller size rather than cut off at the end of its line
+  for (const name of [CERTIFICATE_FIELDS.recipient, CERTIFICATE_FIELDS.sender]) {
+    const field = textField(pdf, name);
+    if (!field) continue;
+    const [{ box }] = widgetsOf(pdf, field);
+    field.setFontSize(fitLineFontSize(field.getText() ?? "", font, box, fieldFontSize(field)));
   }
   form.updateFieldAppearances(font);
   // Drawn as PDF viewers draw them when someone edits them, so they don't jump on the first key
@@ -175,17 +186,7 @@ const viewerCenteredSingleLine: AppearanceProviderFor<PDFTextField> = (field, wi
 const viewerSpacedMultiline: AppearanceProviderFor<PDFTextField> = (field, widget, font) => {
   const { width, height } = widget.getRectangle();
   const size = fieldFontSize(field);
-  const { lines } = layoutMultilineText(field.getText() ?? "", {
-    alignment: TextAlignment.Left,
-    fontSize: size,
-    font,
-    bounds: {
-      x: FIELD_PADDING,
-      y: FIELD_PADDING,
-      width: width - 2 * FIELD_PADDING,
-      height: height - 2 * FIELD_PADDING,
-    },
-  });
+  const lines = wrapText(field.getText() ?? "", font, size, width - 2 * FIELD_PADDING);
   const ascent = font.heightAtSize(size, { descender: false });
   const lineHeight = font.heightAtSize(size);
   return drawTextField({
@@ -197,8 +198,8 @@ const viewerSpacedMultiline: AppearanceProviderFor<PDFTextField> = (field, widge
     color: undefined,
     borderColor: undefined,
     textLines: lines.map((line, i) => ({
-      encoded: line.encoded,
-      x: line.x,
+      encoded: font.encodeText(line),
+      x: FIELD_PADDING,
       y: height - FIELD_PADDING - ascent - i * lineHeight,
     })),
     textColor: rgb(0, 0, 0),
@@ -222,6 +223,17 @@ function setUnitsLine(pdf: PDFDocument, units: number, font: PDFFont): boolean {
   } catch {
     return false;
   }
+  const isText = (v: unknown) => typeof v === "string";
+  const isNumber = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+  if (
+    !isText(line?.before) ||
+    !isText(line.after) ||
+    !isNumber(line.x) ||
+    !isNumber(line.baseline) ||
+    !isNumber(line.size) ||
+    line.size <= 0
+  )
+    return false;
   for (const { page, box } of widgetsOf(pdf, field)) {
     page.drawRectangle({ ...box, color: rgb(1, 1, 1) });
     page.drawText(`${line.before} ${units} ${line.after}`, {
@@ -244,23 +256,47 @@ function setUnitsLine(pdf: PDFDocument, units: number, font: PDFFont): boolean {
  * breaks, fits in the box
  */
 export function fitFontSize(text: string, font: PDFFont, box: Box, max: number): number {
+  // Wrapped exactly as the field is drawn (viewerSpacedMultiline), one font height per line
+  const width = box.width - 2 * FIELD_PADDING;
+  const height = box.height - 2 * FIELD_PADDING;
   const fits = (size: number) => {
-    const width = box.width - 4;
-    let lines = 0;
-    for (const paragraph of text.split("\n")) {
-      let line = "";
-      lines++;
-      for (const word of paragraph.split(" ")) {
-        const next = line ? `${line} ${word}` : word;
-        if (line && font.widthOfTextAtSize(next, size) > width) {
-          lines++;
-          line = word;
-        } else line = next;
-      }
-    }
-    return lines * font.heightAtSize(size) <= box.height - 2 * FIELD_PADDING;
+    const lines = wrapText(text, font, size, width);
+    return (
+      lines.length * font.heightAtSize(size) <= height &&
+      // A word longer than the line (a link, say) isn't broken: it must fit across too
+      lines.every((line) => font.widthOfTextAtSize(line, size) <= width)
+    );
   };
   for (let size = max; size > 7; size -= 0.5) if (fits(size)) return size;
+  return 7;
+}
+
+/**
+ * The text in lines no wider than `width`: its own line breaks kept, then broken between words.
+ * A word wider than the line gets a line of its own. (pdf-lib's layoutMultilineText does the same
+ * job but takes ~85 ms for a 300-character greeting, at each size tried.)
+ */
+export function wrapText(text: string, font: PDFFont, size: number, width: number): string[] {
+  const lines: string[] = [];
+  for (const paragraph of text.replace(/\r\n?/g, "\n").split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(" ")) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && font.widthOfTextAtSize(next, size) > width) {
+        lines.push(line);
+        line = word;
+      } else line = next;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+/** The largest size up to `max` (in half points, down to 7) at which one line of text fits */
+export function fitLineFontSize(text: string, font: PDFFont, box: Box, max: number): number {
+  const width = box.width - 2 * FIELD_PADDING;
+  for (let size = max; size > 7; size -= 0.5)
+    if (font.widthOfTextAtSize(text, size) <= width) return size;
   return 7;
 }
 

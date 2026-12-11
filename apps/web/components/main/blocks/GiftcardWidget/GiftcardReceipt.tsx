@@ -158,10 +158,12 @@ export const GiftcardReceiptBlock: React.FC<{
 
 /**
  * The certificate download. The PDF is made on request and takes a moment, so the button fetches
- * it itself and shows a spinner until the file is saved. If that fails, the link opens as usual.
+ * it itself and shows a spinner until the file is saved. If that fails, it says so under the
+ * button (the link itself still works, e.g. opened in a new tab).
  */
 const CertificateButton: React.FC<{ href: string; label: string }> = ({ href, label }) => {
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const download = async (event: React.MouseEvent<HTMLAnchorElement>) => {
     // A new tab, a save-as and the like stay with the browser
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
@@ -169,6 +171,7 @@ const CertificateButton: React.FC<{ href: string; label: string }> = ({ href, la
     event.preventDefault();
     if (loading) return;
     setLoading(true);
+    setFailed(false);
     try {
       const response = await fetch(href);
       if (!response.ok) throw new Error(`${response.status}`);
@@ -184,20 +187,27 @@ const CertificateButton: React.FC<{ href: string; label: string }> = ({ href, la
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch {
-      window.location.href = href;
+      setFailed(true);
     } finally {
       setLoading(false);
     }
   };
   return (
-    <a
-      href={href}
-      onClick={download}
-      className={`${styles.button} ${styles.downloadButton}`}
-      aria-busy={loading || undefined}
-      data-cy="giftcard-certificate-link"
-    >
-      {label} ↓{loading && <span className={styles.spinner} aria-hidden />}
-    </a>
+    <>
+      <a
+        href={href}
+        onClick={download}
+        className={`${styles.button} ${styles.downloadButton}`}
+        aria-busy={loading || undefined}
+        data-cy="giftcard-certificate-link"
+      >
+        {label} ↓{loading && <span className={styles.spinner} aria-hidden />}
+      </a>
+      {failed && (
+        <p className={styles.error} role="alert">
+          Vi fikk ikke lastet ned gavebeviset. Prøv igjen om litt.
+        </p>
+      )}
+    </>
   );
 };

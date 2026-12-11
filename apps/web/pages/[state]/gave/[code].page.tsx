@@ -18,7 +18,7 @@ import {
  * The recipient's page, gieffektivt.no/gave/<code>: the link in the gift card SMS. Rendered on
  * every request (getServerSideProps), never built ahead or cached: the page shows the recipient's
  * and giver's names and the greeting, and is only reachable with the random code. The API answers
- * NOT_FOUND for unknown, unpaid, cancelled and expired gift cards, which is a 404 here.
+ * NOT_FOUND for unknown, cancelled and expired gift cards, which is a 404 here.
  */
 export default GiftPage;
 

@@ -8,7 +8,7 @@ import type { GiftcardGift } from "@effekt/api/giftcard";
  *
  * Demo gift cards for showing the recipient page (/gave/<code>) on Vercel previews and locally,
  * where the API has no gift cards to look up. The names and greetings are made up. Production
- * never serves them: only the API's paid gift cards are shown there.
+ * never serves them: only the API's gift cards are shown there.
  */
 const DEMO_GIFTS: Record<string, GiftcardGift> = {
   // Malaria medicine (Malaria Consortium)
