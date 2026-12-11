@@ -57,7 +57,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return await sendCertificate(req, res, code, gift);
   } catch (err) {
     // Sanity's CDN, the font file or a broken template: logged, and a page that says to retry
-    console.error(`Gift certificate ${gift.product}: could not make the PDF`, err);
+    console.error("Gift certificate %s: could not make the PDF", gift.product, err);
     return res.status(503).send("Vi fikk ikke laget gavebeviset akkurat nå. Prøv igjen om litt.");
   }
 }

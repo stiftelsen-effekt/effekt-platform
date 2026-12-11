@@ -59,9 +59,16 @@ export const StoryMap: React.FC<{
       pattern.setAttribute("patternUnits", "userSpaceOnUse");
       pattern.setAttribute("width", "3");
       pattern.setAttribute("height", "3");
-      pattern.innerHTML =
-        `<rect width="3" height="3" fill="${LOGO_GREEN}"/>` +
-        '<path d="M 0,3 l 3,-3 M -0.75,0.75 l 1.5,-1.5 M 2.25,3.75 l 1.5,-1.5" stroke="#007a53" stroke-width="1" stroke-linecap="square"/>';
+      const fill = document.createElementNS(SVG_NS, "rect");
+      fill.setAttribute("width", "3");
+      fill.setAttribute("height", "3");
+      fill.setAttribute("fill", LOGO_GREEN);
+      const hatch = document.createElementNS(SVG_NS, "path");
+      hatch.setAttribute("d", "M 0,3 l 3,-3 M -0.75,0.75 l 1.5,-1.5 M 2.25,3.75 l 1.5,-1.5");
+      hatch.setAttribute("stroke", "#007a53");
+      hatch.setAttribute("stroke-width", "1");
+      hatch.setAttribute("stroke-linecap", "square");
+      pattern.append(fill, hatch);
       if (!noMotion) {
         const drift = document.createElementNS(SVG_NS, "animateTransform");
         drift.setAttribute("attributeName", "patternTransform");
