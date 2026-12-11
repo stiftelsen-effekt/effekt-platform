@@ -23,10 +23,4 @@ export const config = {
     scope: env.VITE_AUTH_SCOPE || "openid profile email",
     devTokenUrl: env.VITE_DEV_AUTH_TOKEN_URL || "/dev-auth/effekt/token",
   },
-  features: {
-    regranting: env.VITE_FEATURE_REGRANTING !== "false",
-    // Until historical rounds and transfers are imported, every donation ever received shows
-    // as owed; the regranting pages say so.
-    regrantingBackfilled: env.VITE_REGRANTING_BACKFILLED !== "false",
-  },
 } as const;

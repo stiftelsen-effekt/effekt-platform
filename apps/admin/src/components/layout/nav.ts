@@ -47,7 +47,6 @@ import {
   ReceiptTextIcon,
   SendIcon,
 } from "lucide-react";
-import { config } from "@/lib/config";
 
 export type NavItem = {
   to: string;
@@ -372,9 +371,7 @@ function nest(groups: NavGroup[]): NavGroup[] {
   });
 }
 
-export const navGroups = nest(
-  allNavGroups.filter((group) => group.label !== "Regranting" || config.features.regranting),
-);
+export const navGroups = nest(allNavGroups);
 
 /** Every item including sub-pages, in menu order (for shortcuts and the palette). */
 export function flattenItems(items: NavItem[]): NavItem[] {
