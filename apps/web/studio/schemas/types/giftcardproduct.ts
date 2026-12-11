@@ -368,6 +368,13 @@ export default defineType({
         "What the person who gets the gift card sees after opening the link in the SMS. Their name, the giver's name and greeting come from the purchase.",
       fields: [
         defineField({
+          name: "impact_label",
+          title: "Label over the number",
+          type: "string",
+          description:
+            'Small text in capitals over the big number on the impact slide. Empty: "Gaven din".',
+        }),
+        defineField({
           name: "impact",
           title: "Impact",
           type: "string",

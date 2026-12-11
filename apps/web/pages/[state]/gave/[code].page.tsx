@@ -30,6 +30,7 @@ const fetchProduct = groq`
   description,
   images[0...1] { ..., asset-> { _id, url, metadata { lqip, dimensions { width, height } } } },
   recipient {
+    impact_label,
     impact,
     cta_heading,
     cta_text,
