@@ -191,6 +191,15 @@ describe("widgetReducer", () => {
       ).toEqual({ 31: 500 });
     });
 
+    it("gives the amount to a prefilled inactive organization, not its only active sibling", () => {
+      const state = loaded(
+        setCauseAreaSelection("single", 3),
+        setPrefilledShares({ 32: 100 }),
+        prefillAmount(500),
+      );
+      expect(state.donation.orgAmounts).toEqual({ 32: 500 });
+    });
+
     it("splits the amount between prefilled organizations that still track it", () => {
       const state = loaded(
         setCauseAreaDistributionType(1, ShareType.CUSTOM),

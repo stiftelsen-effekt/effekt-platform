@@ -135,8 +135,10 @@ export const SingleCauseAreaPane: React.FC<SingleCauseAreaPaneProps> = ({
     );
   }
 
+  // An inactive organization is still shown when a link prefills it, so hidden funds can be
+  // given to through a direct link without being listed for everyone else.
   const activeOrganizations = causeArea.organizations
-    .filter((org) => org.isActive)
+    .filter((org) => org.isActive || prefilledShares?.[org.id] !== undefined)
     .sort((a, b) => a.ordering - b.ordering);
   const hasMultipleOrgs = activeOrganizations.length > 1;
   const distributionType = causeAreaDistributionType[causeArea.id] ?? ShareType.STANDARD;
