@@ -270,6 +270,9 @@
 
 .checkbox {
   font-size: 0.9rem;
+  // A flex box, not a line of text: EffektCheckbox is inline-flex, and showing its ✓ moved its
+  // baseline, so the line (and everything below it) grew by a few pixels when checked
+  display: flex;
 }
 
 .privacy {

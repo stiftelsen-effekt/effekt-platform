@@ -613,14 +613,16 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
                 </div>
               )}
             </dl>
-            <p className={styles.summarytext}>
-              {form.delivery === "sms"
-                ? fillGiftcardText(page.summary_step?.sms_text, {
-                    dato: sendAtText,
-                    mottaker: form.recipientName.trim(),
-                  })
-                : fillGiftcardText(page.summary_step?.pdf_text, {})}
-            </p>
+            {/* When and to whom the SMS goes; a PDF needs no explaining here (the next page has the
+                download) */}
+            {form.delivery === "sms" && (
+              <p className={styles.summarytext}>
+                {fillGiftcardText(page.summary_step?.sms_text, {
+                  dato: sendAtText,
+                  mottaker: form.recipientName.trim(),
+                })}
+              </p>
+            )}
             <hr className={styles.divider} />
 
             {pay?.tax_deduction_enabled && pay.tax_deduction && (
@@ -681,6 +683,12 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
               className={styles.input}
               type="email"
               autoComplete="email"
+              // Not a login: an e-mail field alone before a submit button looks like one to
+              // password managers (1Password, LastPass, Bitwarden, Dashlane)
+              data-1p-ignore
+              data-lpignore="true"
+              data-bwignore
+              data-form-type="other"
               placeholder={pay?.email_label || "E-post"}
               aria-label={pay?.email_label || "E-post"}
               value={form.email}

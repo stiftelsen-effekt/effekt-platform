@@ -307,14 +307,6 @@ export default defineType({
           description: "[dato] and [mottaker] are replaced",
           initialValue: "[dato] sender vi et gavekort på SMS med din melding til [mottaker].",
         }),
-        defineField({
-          name: "pdf_text",
-          title: "Text for PDF",
-          type: "text",
-          rows: 5,
-          initialValue:
-            "Når du har betalt, får du en kvittering på e-post med lenke til gavebeviset. Du fyller selv inn hvem gaven er til og fra, og hvor mange barn gaven beskytter.",
-        }),
       ],
     }),
     defineField({

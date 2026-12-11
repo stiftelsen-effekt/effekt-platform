@@ -93,7 +93,6 @@ export type GiftcardDocument = {
     format_label?: string | null;
     pdf_format_value?: string | null;
     sms_text?: string | null;
-    pdf_text?: string | null;
   } | null;
   next_button_text?: string | null;
   payment_configuration?: GiftcardPaymentConfiguration | null;
