@@ -283,8 +283,9 @@ describe("DAO giftcards (admin)", () => {
     expect(await DAO.giftcards.cancel(3)).toBe(true);
 
     const [retrySql, retryParams] = query.mock.calls[0] as [string, unknown[]];
+    // Back to paid, or pending if the money hasn't come (an unpaid bank purchase is sent too)
     expect(retrySql).toMatch(
-      /SET Status = 'paid', Send_attempts = 0\s+WHERE ID = \? AND Status = 'failed'/,
+      /SET Status = IF\(Paid_at IS NULL, 'pending', 'paid'\), Send_attempts = 0\s+WHERE ID = \? AND Status = 'failed'/,
     );
     expect(retrySql).not.toContain("Last_error");
     expect(retryParams).toStrictEqual([3]);

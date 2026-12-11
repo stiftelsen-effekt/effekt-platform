@@ -185,6 +185,16 @@ export type NewGiftcard = Pick<
 
 type ProductRow = SqlResult<Giftcard_products> & { Cause_area_ID: number };
 
+/**
+ * A gift card whose SMS may go when due (alias G): paid, or unpaid and bought by bank transfer
+ * (its KID's payment intent). Vipps purchases still wait for the payment.
+ */
+const SENDABLE = `(G.Status = 'paid' OR (G.Status = 'pending' AND EXISTS (
+    SELECT 1 FROM Payment_intent AS PI WHERE PI.KID_fordeling = G.KID AND PI.Payment_method = 2)))`;
+
+/** The status of a gift card not sent (yet): paid once the payment is in, else pending */
+const UNSENT_STATUS = `IF(Paid_at IS NULL, 'pending', 'paid')`;
+
 const mapProduct = (row: ProductRow): GiftcardProduct => ({
   id: row.ID,
   slug: row.Slug,
@@ -295,14 +305,16 @@ export const giftcards = {
   },
 
   /**
-   * pending → paid once the donations on the KID add up to the gift card's amount, so a partial
-   * payment never sends the SMS. False when it isn't (yet) paid in full, or was already paid or
-   * cancelled: payment hooks run again. Pass the transaction a donation is being added in, so the
-   * gift card is only paid if that donation is committed.
+   * Records the payment once the donations on the KID add up to the gift card's amount: Paid_at,
+   * and pending → paid. A bank gift card's SMS may already have gone out unpaid (getDueSmsIDs);
+   * it then keeps its status and only gets Paid_at. False when it isn't (yet) paid in full, was
+   * already paid, or is cancelled: payment hooks run again. Pass the transaction a donation is
+   * being added in, so the gift card is only paid if that donation is committed.
    */
   markPaid: async function (KID: string, at: Date, transaction?: PoolConnection): Promise<boolean> {
-    const sql = `UPDATE Giftcards AS G SET G.Status = 'paid', G.Paid_at = ?
-       WHERE G.KID = ? AND G.Status = 'pending'
+    const sql = `UPDATE Giftcards AS G
+       SET G.Status = IF(G.Status = 'pending', 'paid', G.Status), G.Paid_at = ?
+       WHERE G.KID = ? AND G.Paid_at IS NULL AND G.Status <> 'cancelled'
          AND (SELECT COALESCE(SUM(Dn.sum_confirmed), 0) FROM Donations AS Dn
               WHERE Dn.KID_fordeling = G.KID) >= G.Amount`;
     const [res] = transaction
@@ -311,12 +323,17 @@ export const giftcards = {
     return res.affectedRows > 0;
   },
 
-  /** IDs of paid SMS gift cards whose send time has come, oldest first */
+  /**
+   * IDs of SMS gift cards whose send time has come, oldest first: paid ones, and unpaid ones bought
+   * by bank transfer (which takes days: the gift goes out on time, and the payment follow-up
+   * e-mails remind a buyer whose money doesn't come). An unpaid Vipps purchase waits: Vipps pays
+   * at once, so one still pending was abandoned.
+   */
   getDueSmsIDs: async function (now: Date, limit: number): Promise<number[]> {
     const [rows] = await DAO.query<{ ID: number }[]>(
-      `SELECT ID FROM Giftcards
-       WHERE Status = 'paid' AND Delivery = 'sms' AND Send_at <= ?
-       ORDER BY Send_at, ID
+      `SELECT G.ID FROM Giftcards AS G
+       WHERE ${SENDABLE} AND G.Delivery = 'sms' AND G.Send_at <= ?
+       ORDER BY G.Send_at, G.ID
        LIMIT ?`,
       [now, limit],
     );
@@ -324,14 +341,14 @@ export const giftcards = {
   },
 
   /**
-   * paid → sending, counting the attempt, if it is still an SMS gift card due by `now` (an admin
-   * may have rescheduled it since it was listed). False when another run took it first: only the
-   * run that claims a gift card sends its SMS.
+   * paid (or unpaid by bank, see getDueSmsIDs) → sending, counting the attempt, if it is still an
+   * SMS gift card due by `now` (an admin may have rescheduled it since it was listed). False when
+   * another run took it first: only the run that claims a gift card sends its SMS.
    */
   claimForSending: async function (id: number, now: Date): Promise<boolean> {
     const [res] = await DAO.query(
-      `UPDATE Giftcards SET Status = 'sending', Send_attempts = Send_attempts + 1
-       WHERE ID = ? AND Status = 'paid' AND Delivery = 'sms' AND Send_at <= ?`,
+      `UPDATE Giftcards AS G SET G.Status = 'sending', G.Send_attempts = G.Send_attempts + 1
+       WHERE G.ID = ? AND ${SENDABLE} AND G.Delivery = 'sms' AND G.Send_at <= ?`,
       [id, now],
     );
     return res.affectedRows > 0;
@@ -362,11 +379,13 @@ export const giftcards = {
     );
   },
 
-  /** sending → paid (tried again next run) or failed (given up) */
+  /** sending → back to paid or pending (tried again next run) or failed (given up) */
   markSendFailed: async function (id: number, error: string, giveUp: boolean): Promise<void> {
     await DAO.query(
-      `UPDATE Giftcards SET Status = ?, Last_error = ? WHERE ID = ? AND Status = 'sending'`,
-      [giveUp ? "failed" : "paid", error.slice(0, 2000), id],
+      `UPDATE Giftcards
+       SET Status = IF(?, 'failed', ${UNSENT_STATUS}), Last_error = ?
+       WHERE ID = ? AND Status = 'sending'`,
+      [giveUp, error.slice(0, 2000), id],
     );
   },
 
@@ -429,7 +448,7 @@ export const giftcards = {
    */
   retrySending: async function (id: number): Promise<boolean> {
     const [res] = await DAO.query(
-      `UPDATE Giftcards SET Status = 'paid', Send_attempts = 0
+      `UPDATE Giftcards SET Status = ${UNSENT_STATUS}, Send_attempts = 0
        WHERE ID = ? AND Status = 'failed' AND Delivery = 'sms'`,
       [id],
     );

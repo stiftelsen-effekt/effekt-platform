@@ -352,14 +352,6 @@ export default defineType({
             "Du får en kvittering på e-post med lenke til gavebeviset. Du kan også laste det ned her.",
         }),
         defineField({
-          name: "pending_text",
-          title: "Text while the payment is not received (bank)",
-          type: "text",
-          rows: 3,
-          initialValue:
-            "Gavekortet blir sendt når vi har mottatt betalingen. Det tar vanligvis 1–3 virkedager med bankoverføring.",
-        }),
-        defineField({
           name: "certificate_link_text",
           title: "Certificate link text",
           type: "string",

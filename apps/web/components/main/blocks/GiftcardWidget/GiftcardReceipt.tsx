@@ -31,13 +31,11 @@ export const GiftcardPurchaseDetails: React.FC<{
   const summary = product?.summary_step;
   const sendAt = status.sendAt ? formatOsloDateTime(status.sendAt) : "";
 
-  // A PDF gift card is ready before the payment arrives; an SMS still waits for it
+  // Neither waits for a bank transfer: the PDF is ready at once, and the SMS goes at its time
   const body =
-    status.status === "pending" && status.delivery === "sms"
-      ? texts?.pending_text
-      : status.delivery === "sms"
-        ? fillGiftcardText(texts?.sms_text, { dato: sendAt, mottaker: status.recipientName })
-        : texts?.pdf_text;
+    status.delivery === "sms"
+      ? fillGiftcardText(texts?.sms_text, { dato: sendAt, mottaker: status.recipientName })
+      : texts?.pdf_text;
 
   return (
     <div className={styles.receipt} data-cy="giftcard-receipt">

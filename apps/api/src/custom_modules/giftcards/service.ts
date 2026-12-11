@@ -235,7 +235,7 @@ export type SmsDispatchSummary = {
 };
 
 /**
- * Sends the SMS of every paid gift card whose send time has come (run every few minutes by Cloud
+ * Sends the SMS of every gift card due (paid, or unpaid by bank transfer: DAO getDueSmsIDs) whose send time has come (run every few minutes by Cloud
  * Scheduler through POST /scheduled/giftcard-sms). Each gift card is claimed first, so runs that
  * overlap never send the same one twice. After sending, the buyer gets an email that it went out.
  *

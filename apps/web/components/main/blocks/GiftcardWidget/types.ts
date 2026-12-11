@@ -11,7 +11,6 @@ export type GiftcardImage = SanityImageObject & {
 export type GiftcardThankYouTexts = {
   sms_text?: string | null;
   pdf_text?: string | null;
-  pending_text?: string | null;
   certificate_link_text?: string | null;
 };
 

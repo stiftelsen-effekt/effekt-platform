@@ -72,6 +72,7 @@ const isLocal = !!url && /@(127\.0\.0\.1|localhost)(:\d+)?\//.test(url);
     if (!pool) return;
     await pool.query("DELETE FROM Giftcards WHERE KID = ?", [KID]);
     await pool.query("DELETE FROM Donations WHERE KID_fordeling = ?", [KID]);
+    await pool.query("DELETE FROM Payment_intent WHERE KID_fordeling = ?", [KID]);
     await pool.query("DELETE FROM Distributions WHERE KID = ?", [KID]);
     await pool.query("DELETE FROM Giftcard_products WHERE ID = ?", [productID]);
     await pool.query("DELETE FROM Donors WHERE ID = ?", [donorID]);
@@ -79,9 +80,17 @@ const isLocal = !!url && /@(127\.0\.0\.1|localhost)(:\d+)?\//.test(url);
     await pool.end();
   });
 
+  /** The purchase's payment method, as registerPendingDonation records it (2 bank, 6 Vipps) */
+  const intent = (method: number) =>
+    pool.query(
+      "INSERT INTO Payment_intent (Payment_method, Payment_amount, KID_fordeling) VALUES (?, 300, ?)",
+      [method, KID],
+    );
+
   beforeEach(async () => {
     await pool.query("DELETE FROM Giftcards WHERE KID = ?", [KID]);
     await pool.query("DELETE FROM Donations WHERE KID_fordeling = ?", [KID]);
+    await pool.query("DELETE FROM Payment_intent WHERE KID_fordeling = ?", [KID]);
     await DAO.giftcards.add({
       KID,
       code: null,
@@ -154,5 +163,44 @@ const isLocal = !!url && /@(127\.0\.0\.1|localhost)(:\d+)?\//.test(url);
     const row = await status();
     expect(row.Status).toBe("failed");
     expect(row.Last_error).toMatch(/Interrupted/);
+  });
+
+  it("sends an unpaid bank purchase's SMS on time, but waits for an unpaid Vipps one", async () => {
+    const { ID } = await status();
+    await intent(6);
+    expect(await DAO.giftcards.getDueSmsIDs(now, 1000)).not.toContain(ID);
+    expect(await DAO.giftcards.claimForSending(ID, now)).toBe(false);
+
+    await pool.query("DELETE FROM Payment_intent WHERE KID_fordeling = ?", [KID]);
+    await intent(2);
+    expect(await DAO.giftcards.getDueSmsIDs(now, 1000)).toContain(ID);
+    expect(await DAO.giftcards.claimForSending(ID, now)).toBe(true);
+  });
+
+  it("puts an unpaid gift card back to pending after a failed attempt, and a paid one to paid", async () => {
+    await intent(2);
+    const { ID } = await status();
+    await DAO.giftcards.claimForSending(ID, now);
+    await DAO.giftcards.markSendFailed(ID, "timeout", false);
+    expect((await status()).Status).toBe("pending");
+
+    await donate(300);
+    await DAO.giftcards.markPaid(KID, now);
+    await DAO.giftcards.claimForSending(ID, now);
+    await DAO.giftcards.markSendFailed(ID, "timeout", false);
+    expect((await status()).Status).toBe("paid");
+  });
+
+  it("records a payment that comes after the SMS went out, keeping it sent", async () => {
+    await intent(2);
+    const { ID } = await status();
+    await DAO.giftcards.claimForSending(ID, now);
+    await DAO.giftcards.markSent(ID, "msg-1", now);
+    await donate(300);
+    expect(await DAO.giftcards.markPaid(KID, now)).toBe(true);
+    const row = await status();
+    expect(row.Status).toBe("sent");
+    expect(row.Paid_at).not.toBeNull();
+    expect(await DAO.giftcards.markPaid(KID, now)).toBe(false);
   });
 });
