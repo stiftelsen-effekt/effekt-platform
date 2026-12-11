@@ -11,7 +11,9 @@ export function createRateLimiter({ limit, windowMs }: { limit: number; windowMs
   return function allow(key: string, now: number = Date.now()): boolean {
     // Drop expired windows now and then, so the map can't grow without bound
     if (hits.size > 10_000) {
-      for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
+      hits.forEach((v, k) => {
+        if (v.resetAt <= now) hits.delete(k);
+      });
     }
     const entry = hits.get(key);
     if (!entry || entry.resetAt <= now) {
