@@ -80,7 +80,10 @@ export const CauseAreaForm: React.FC<CauseAreaFormProps> = ({
     hasManuallyEditedPrefilledOrgAmount = false,
   } = useWidgetSelector((state: State) => state.donation);
   const activeOrganizations = causeArea.organizations
-    .filter((organization) => organization.isActive)
+    // Inactive organizations are shown when prefilled (a direct link to a hidden fund)
+    .filter(
+      (organization) => organization.isActive || prefilledShares?.[organization.id] !== undefined,
+    )
     .sort((first, second) => first.ordering - second.ordering);
   const hasPrefilledOrganizations = activeOrganizations.some(
     (organization) => prefilledShares?.[organization.id] !== undefined,

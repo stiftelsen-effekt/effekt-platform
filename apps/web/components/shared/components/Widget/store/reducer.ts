@@ -96,7 +96,10 @@ const donationWithAmount = (
   const orgAmounts = { ...donation.orgAmounts };
   let causeAreaDistributionType = donation.causeAreaDistributionType;
 
-  const activeOrganizations = causeArea.organizations.filter((org) => org.isActive);
+  // Prefilled inactive organizations count as shown, as in the panes
+  const activeOrganizations = causeArea.organizations.filter(
+    (org) => org.isActive || donation.prefilledShares?.[org.id] !== undefined,
+  );
   const singleOrganization =
     causeArea.organizations.length <= 1
       ? causeArea.organizations[0]
