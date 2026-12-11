@@ -1,6 +1,7 @@
 import {
   drawTextField,
   layoutMultilineText,
+  layoutSinglelineText,
   PDFDocument,
   PDFName,
   PDFRef,
@@ -92,8 +93,10 @@ export async function fillGiftCertificate(
     messageField.setFontSize(fitFontSize(text, font, box, fieldFontSize(messageField)));
   }
   form.updateFieldAppearances(font);
-  // Spaced as PDF viewers space it when someone edits it, so it doesn't jump on the first key
+  // Drawn as PDF viewers draw them when someone edits them, so they don't jump on the first key
   messageField?.updateAppearances(font, viewerSpacedMultiline);
+  for (const name of [CERTIFICATE_FIELDS.recipient, CERTIFICATE_FIELDS.sender])
+    textField(pdf, name)?.updateAppearances(font, viewerCenteredSingleLine);
 
   // The number, link and QR code are fixed: drawn into the page in place of their fields. The
   // names and greeting stay fields the buyer can still edit.
@@ -131,6 +134,38 @@ function removeDanglingAnnotations(pdf: PDFDocument) {
 type Box = { x: number; y: number; width: number; height: number };
 
 const FIELD_PADDING = 1;
+
+/**
+ * A one-line field drawn the way Chrome's viewer (PDFium) redraws it once edited: the font's whole
+ * height (ascent and descent) centred in the box. pdf-lib centres only the ascent, so an edited
+ * name moved up by half the descent.
+ */
+const viewerCenteredSingleLine: AppearanceProviderFor<PDFTextField> = (field, widget, font) => {
+  const { width, height } = widget.getRectangle();
+  const size = fieldFontSize(field);
+  const { line } = layoutSinglelineText(field.getText() ?? "", {
+    alignment: TextAlignment.Left,
+    fontSize: size,
+    font,
+    bounds: { x: FIELD_PADDING, y: 0, width: width - 2 * FIELD_PADDING, height },
+  });
+  const ascent = font.heightAtSize(size, { descender: false });
+  const descent = font.heightAtSize(size) - ascent;
+  return drawTextField({
+    x: 0,
+    y: 0,
+    width,
+    height,
+    borderWidth: 0,
+    color: undefined,
+    borderColor: undefined,
+    textLines: [{ encoded: line.encoded, x: line.x, y: (height - ascent + descent) / 2 }],
+    textColor: rgb(0, 0, 0),
+    font: font.name,
+    fontSize: size,
+    padding: FIELD_PADDING,
+  });
+};
 
 /**
  * A multi-line field drawn the way Chrome's viewer (PDFium) redraws it once edited: from the top,
