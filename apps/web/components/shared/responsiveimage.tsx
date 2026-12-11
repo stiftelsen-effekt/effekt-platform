@@ -16,7 +16,18 @@ export const ResponsiveImage: React.FC<{
   layout?: "fill" | "responsive" | "cover" | "contain";
   /** For layout="cover": the narrowest width / height ratio of the box the image covers. */
   coverAspectRatio?: number;
-}> = ({ image, alt, onClick, priority, sizes, layout = "fill", coverAspectRatio }) => {
+  /** For layout="cover": keep the image's hotspot in view (object-position) instead of the centre */
+  focusHotspot?: boolean;
+}> = ({
+  image,
+  alt,
+  onClick,
+  priority,
+  sizes,
+  layout = "fill",
+  coverAspectRatio,
+  focusHotspot,
+}) => {
   if (!image) {
     return null;
   }
@@ -46,8 +57,10 @@ export const ResponsiveImage: React.FC<{
   const mode = layout === "cover" ? "cover" : "contain";
 
   // Set appropriate style based on layout
+  const hotspot = focusHotspot && layout === "cover" ? image.hotspot : undefined;
   const imageStyle: React.CSSProperties = {
     objectFit: mode,
+    ...(hotspot ? { objectPosition: `${hotspot.x * 100}% ${hotspot.y * 100}%` } : {}),
     width: "100%",
     height: layout === "fill" || layout === "cover" ? "100%" : "auto",
   };

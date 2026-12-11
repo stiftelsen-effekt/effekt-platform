@@ -536,6 +536,7 @@ const StoryChapter: React.FC<{
                   image={chapter.image!}
                   alt={chapter.image!.alt ?? ""}
                   layout="cover"
+                  focusHotspot
                   sizes="(min-width: 1181px) 50vw, 100vw"
                 />
               </div>

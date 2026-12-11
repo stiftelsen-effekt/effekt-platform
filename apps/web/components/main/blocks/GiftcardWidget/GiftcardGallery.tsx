@@ -23,6 +23,7 @@ export const GiftcardGallery: React.FC<{ images: GiftcardImage[]; title: string 
                 image={image}
                 alt={image.alt || title}
                 layout="cover"
+                focusHotspot
                 coverAspectRatio={0.73}
                 sizes="(min-width: 1181px) 12vw, 45vw"
               />
@@ -38,6 +39,7 @@ export const GiftcardGallery: React.FC<{ images: GiftcardImage[]; title: string 
             image={main}
             alt={main.alt || title}
             layout="cover"
+            focusHotspot
             coverAspectRatio={0.73}
             priority
             sizes="(min-width: 1181px) 30vw, 90vw"
