@@ -21,7 +21,12 @@ export const GiftcardPurchaseDetails: React.FC<{
   product: GiftcardReceiptDocument | null;
   status: GiftcardStatus;
   showCertificateLink?: boolean;
-}> = ({ product, status, showCertificateLink = true }) => {
+  /**
+   * Under the bank details, which already show the amount: only the gift itself, without the
+   * price and gift type rows
+   */
+  compact?: boolean;
+}> = ({ product, status, showCertificateLink = true, compact = false }) => {
   const texts = product?.thank_you;
   const summary = product?.summary_step;
   const sendAt = status.sendAt ? formatOsloDateTime(status.sendAt) : "";
@@ -41,20 +46,24 @@ export const GiftcardPurchaseDetails: React.FC<{
           <dt>{summary?.units_label || product?.title}</dt>
           <dd>{status.units}</dd>
         </div>
-        <div>
-          <dt>{summary?.price_label || "Pris"}</dt>
-          <dd>{formatKroner(status.amount)}</dd>
-        </div>
+        {!compact && (
+          <div>
+            <dt>{summary?.price_label || "Pris"}</dt>
+            <dd>{formatKroner(status.amount)}</dd>
+          </div>
+        )}
         {status.delivery === "sms" ? (
           <div>
             <dt>{summary?.send_label || "Sendes"}</dt>
             <dd>{sendAt}</dd>
           </div>
         ) : (
-          <div>
-            <dt>{summary?.format_label || "Gavetype"}</dt>
-            <dd>{summary?.pdf_format_value || "Gavebevis"}</dd>
-          </div>
+          !compact && (
+            <div>
+              <dt>{summary?.format_label || "Gavetype"}</dt>
+              <dd>{summary?.pdf_format_value || "Gavebevis"}</dd>
+            </div>
+          )
         )}
       </dl>
       {body && <p data-cy="giftcard-receipt-text">{body}</p>}
@@ -62,16 +71,11 @@ export const GiftcardPurchaseDetails: React.FC<{
         status.code &&
         product?.has_certificate &&
         status.delivery === "pdf" && (
-          <p>
-            <a
-              // Filled in for this gift card; a cancelled one has no code and no certificate
-              href={giftCertificateHref(status.code)}
-              className={styles.link}
-              data-cy="giftcard-certificate-link"
-            >
-              {texts?.certificate_link_text || "Last ned gavebeviset"} ↓
-            </a>
-          </p>
+          <CertificateButton
+            // Filled in for this gift card; a cancelled one has no code and no certificate
+            href={giftCertificateHref(status.code)}
+            label={texts?.certificate_link_text || "Last ned gavebeviset"}
+          />
         )}
     </div>
   );
@@ -149,5 +153,51 @@ export const GiftcardReceiptBlock: React.FC<{
       status={status}
       showCertificateLink={showCertificateLink !== false}
     />
+  );
+};
+
+/**
+ * The certificate download. The PDF is made on request and takes a moment, so the button fetches
+ * it itself and shows a spinner until the file is saved. If that fails, the link opens as usual.
+ */
+const CertificateButton: React.FC<{ href: string; label: string }> = ({ href, label }) => {
+  const [loading, setLoading] = useState(false);
+  const download = async (event: React.MouseEvent<HTMLAnchorElement>) => {
+    // A new tab, a save-as and the like stay with the browser
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
+      return;
+    event.preventDefault();
+    if (loading) return;
+    setLoading(true);
+    try {
+      const response = await fetch(href);
+      if (!response.ok) throw new Error(`${response.status}`);
+      const name =
+        /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ??
+        "gavebevis.pdf";
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      window.location.href = href;
+    } finally {
+      setLoading(false);
+    }
+  };
+  return (
+    <a
+      href={href}
+      onClick={download}
+      className={`${styles.button} ${styles.downloadButton}`}
+      aria-busy={loading || undefined}
+      data-cy="giftcard-certificate-link"
+    >
+      {label} ↓{loading && <span className={styles.spinner} aria-hidden />}
+    </a>
   );
 };

@@ -285,12 +285,16 @@
   margin: 0.5rem 0;
 }
 
-.account {
-  margin: 0.5rem 0;
+// Room between the product's price above and the payment details
+.bankHeading {
+  margin-top: 0.75rem;
+}
 
-  p {
-    margin: 0.4rem 0;
-  }
+// A smaller line under a list, e.g. how long a bank transfer takes
+.note {
+  margin: -0.5rem 0 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
 }
 
 .link {
@@ -318,12 +322,71 @@
     cursor: progress;
     opacity: 0.8;
   }
+
+  // As a link (the certificate download): no global link underline, which made it 1px taller
+  &:hover,
+  &:focus {
+    border-bottom: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
 }
 
+// A ring the size of the text, in the text's colour: inside a button it never changes its size
 .spinner {
-  filter: invert(1);
-  width: 1rem;
-  height: 1rem;
+  display: inline-block;
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 0.15em solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.5s;
+  }
+}
+
+// A button busy with its spinner over its (hidden) label, at the same size
+.busy {
+  position: relative;
+
+  .buttonLabel {
+    visibility: hidden;
+  }
+
+  .spinner {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    margin: -0.55em 0 0 -0.55em;
+  }
+}
+
+// The certificate button: the spinner sits in the padding at the right while the PDF is made,
+// so the label never moves
+.downloadButton {
+  position: relative;
+
+  .spinner {
+    position: absolute;
+    right: 1.5rem;
+    top: 50%;
+    margin-top: -0.55em;
+  }
 }
 
 @media only screen and (max-width: 1180px) {

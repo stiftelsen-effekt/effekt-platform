@@ -12,7 +12,6 @@ import {
 import { EffektCheckbox } from "../../../shared/components/EffektCheckbox/EffektCheckbox";
 import CharacterCountCircle from "../../../shared/components/CharacterCountCircle/CharacterCountCircle";
 import { RadioButtonGroup } from "../../../shared/components/RadioButton/RadioButtonGroup";
-import { Spinner } from "../../../shared/components/Spinner/Spinner";
 import { getReferralCodeFromLocation, getStoredReferralCode } from "../../../../util/referralCode";
 import { GiftcardPurchaseDetails } from "./GiftcardReceipt";
 import {
@@ -729,18 +728,16 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
 
             <button
               type="submit"
-              className={styles.button}
+              className={`${styles.button} ${submitting ? styles.busy : ""}`}
               disabled={submitting}
               aria-busy={submitting || undefined}
               data-cy="giftcard-submit"
             >
-              {submitting ? (
-                <Spinner className={styles.spinner} />
-              ) : (
-                // "Neste" like the donation widget: the method is chosen with the radio buttons,
-                // and the bank details only show after this
-                page.next_button_text || "Neste"
-              )}
+              {/* "Neste" like the donation widget: the method is chosen with the radio buttons,
+                  and the bank details only show after this. While busy the text stays (hidden),
+                  so the button keeps its size under the spinner */}
+              <span className={styles.buttonLabel}>{page.next_button_text || "Neste"}</span>
+              {submitting && <span className={styles.spinner} aria-hidden />}
             </button>
             {submitError && (
               <p className={styles.error} role="alert" data-cy="giftcard-submit-error">
@@ -752,33 +749,30 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
 
         {step === "bank" && registration && (
           <div className={styles.step} data-cy="giftcard-step-bank">
-            {pay?.bank_account_details?.bank_transfer_info && (
-              <p>
-                {pay.bank_account_details.bank_transfer_info.replace(
-                  /\{accountNumber\}/g,
-                  pay.bank_account_details.account_number ?? "",
-                )}
-              </p>
-            )}
-            <div className={styles.account} data-cy="giftcard-bank-details">
-              <p>
-                <strong>
-                  {pay?.bank_account_details?.account_number_prefix || "Kontonummer:"}
-                </strong>{" "}
-                {pay?.bank_account_details?.account_number}
-              </p>
-              <p data-cy="giftcard-kid">
-                <strong>{pay?.bank_account_details?.kid_prefix || "KID:"}</strong>{" "}
-                {registration.KID}
-              </p>
-              <p>
-                <strong>Beløp:</strong> {formatKroner(registration.amount)}
-              </p>
-            </div>
+            {/* Not the payment configuration's bank_transfer_info: that is the fundraiser widget's
+                ("Du kan nå overføre til innsamlingen") */}
+            <p className={`${styles.heading} ${styles.bankHeading}`}>Betal med bankoverføring</p>
+            {/* The same two columns as the gift's details below */}
+            <dl className={styles.summary} data-cy="giftcard-bank-details">
+              <div>
+                <dt>{label(pay?.bank_account_details?.account_number_prefix, "Kontonr.")}</dt>
+                <dd>{pay?.bank_account_details?.account_number}</dd>
+              </div>
+              <div>
+                <dt>{label(pay?.bank_account_details?.kid_prefix, "KID")}</dt>
+                <dd data-cy="giftcard-kid">{registration.KID}</dd>
+              </div>
+              <div>
+                <dt>Beløp</dt>
+                <dd>{formatKroner(registration.amount)}</dd>
+              </div>
+            </dl>
             {pay?.bank_account_details?.transfer_delay_text && (
-              <p>{pay.bank_account_details.transfer_delay_text}</p>
+              <p className={styles.note}>{pay.bank_account_details.transfer_delay_text}</p>
             )}
+            <hr className={styles.divider} />
             <GiftcardPurchaseDetails
+              compact
               product={page}
               status={{
                 product: page.slug?.current ?? "",
@@ -850,3 +844,7 @@ const PrivacyPolicy: React.FC<{
     </p>
   );
 };
+
+/** A label from Sanity ("Kontonr:", "KID:") for a list term, without its colon */
+const label = (text: string | null | undefined, fallback: string) =>
+  (text || fallback).replace(/:\s*$/, "");
