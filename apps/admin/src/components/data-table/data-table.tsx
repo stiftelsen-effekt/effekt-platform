@@ -227,6 +227,8 @@ export function DataTable<TData extends RowData>({
     if (openRowId == null) return;
     const index = rows.findIndex((row) => row.id === openRowId);
     if (index < 0) return;
+    // Follows the panel opened from outside the table (a link, j/k), then scrolls to the row
+    // oxlint-disable-next-line react/set-state-in-effect
     setCursor(index);
     rowElement(index)?.scrollIntoView({ block: "nearest" });
   }, [openRowId, rows]);
@@ -235,6 +237,8 @@ export function DataTable<TData extends RowData>({
   const stepRef = useRef<(delta: 1 | -1) => { href: string; element?: HTMLElement } | null>(
     () => null,
   );
+  // The latest step function for the navigator registered once below (read only from events)
+  // oxlint-disable-next-line react/refs
   stepRef.current = (delta) => {
     const from = rows.findIndex((row) => row.id === openRowId);
     const index = (from < 0 ? cursor : from) + delta;
@@ -258,6 +262,8 @@ export function DataTable<TData extends RowData>({
     onRowOpen?.(row, event);
   }
   useEffect(() => {
+    // Keeps the cursor inside the list when rows go away
+    // oxlint-disable-next-line react/set-state-in-effect
     setCursor((current) => Math.min(current, Math.max(rows.length - 1, 0)));
   }, [rows.length]);
 

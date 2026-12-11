@@ -19,6 +19,12 @@ import { isUserRegisteredInAuth0, getProfilePageLink } from "./auth0";
 import { redactForAlert } from "./requestErrors";
 import paymentMethods from "../enums/paymentMethods";
 
+/**
+ * MailerSend's API version, set here rather than left to the SDK's default so moving to a new
+ * one is a deliberate change. 2026-10 returns the same responses as v1 (the SDK's README).
+ */
+export const MAILERSEND_API_VERSION = "2026-10";
+
 export function formatCurrency(currencyString) {
   return new Intl.NumberFormat("no-NO", { maximumFractionDigits: 2 }).format(currencyString);
 }
@@ -577,7 +583,10 @@ async function sendInternalAlert(params: {
     return false;
   }
 
-  const mailersend = new MailerSend({ apiKey: config.mailersend_api_key });
+  const mailersend = new MailerSend({
+    apiKey: config.mailersend_api_key,
+    apiVersion: MAILERSEND_API_VERSION,
+  });
 
   const email = new EmailParams()
     .setFrom(new Sender(TECHNICAL_INBOX, "Gi Effektivt"))
@@ -1260,6 +1269,7 @@ type SendTemplateParameters = {
 async function sendTemplate(params: SendTemplateParameters): Promise<APIResponse | false> {
   const mailersend = new MailerSend({
     apiKey: config.mailersend_api_key,
+    apiVersion: MAILERSEND_API_VERSION,
   });
 
   const recipients = [new Recipient(params.to)];

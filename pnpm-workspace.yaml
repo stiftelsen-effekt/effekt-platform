@@ -13,27 +13,27 @@ catalog:
   "@trpc/server": 11.29.7
   "@trpc/tanstack-react-query": 11.29.7
   "@types/luxon": 3.7.6
-  "@types/node": 24.19.2
-  "@types/react": 19.3.0
+  "@types/node": 24.19.4
+  "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
-  "@vitest/coverage-v8": 5.1.0
+  "@vitest/coverage-v8": 5.1.2
   cross-env: 10.1.0
   csv-parse: 7.0.3
   date-fns: 4.4.0
   katex: 0.19.1
   luxon: 3.7.2
   norwegian-workdays: github:stiftelsen-effekt/norwegian-workdays#v1.1.0
-  oxlint: 1.93.0
-  prettier: 3.10.1
+  oxlint: 1.96.0
+  prettier: 3.10.2
   react: 19.3.1
   react-dom: 19.3.1
   react-feather: 2.0.10
-  styled-components: 6.6.0
+  styled-components: 6.7.0
   # The API (Vitest's spec transform) and the website (next build, the tRPC type
   # build) use TypeScript's JavaScript API, which TypeScript 7 doesn't have yet. Packages that
   # only run `tsc` use the native compiler from the `native` catalog below.
   typescript: 5.9.3
-  vitest: 5.1.0
+  vitest: 5.1.2
   zod: 4.6.7
 
 catalogs:
