@@ -46,7 +46,6 @@ export default defineConfig({
       VITE_AUTH_CLIENT_ID: smokeAuth.clientId,
       VITE_AUTH_AUDIENCE: smokeAuth.audience,
       VITE_API_URL: "https://api.smoke.test",
-      VITE_FEATURE_REGRANTING: "false",
     },
     timeout: 60_000,
   },

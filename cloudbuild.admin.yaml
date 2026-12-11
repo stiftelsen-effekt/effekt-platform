@@ -1,9 +1,7 @@
 # Builds the admin (apps/admin) and publishes it to its bucket behind the effekt-load-balancer.
 # Trigger: push to main touching a file in _GUARD_INCLUDE below (the admin, the API source its
 # types come from, shared packages, the lockfile, this file).
-# Substitutions (set on the trigger): _BUCKET, _API_URL, _AUTH_DOMAIN, _AUTH_CLIENT_ID, _AUTH_AUDIENCE,
-# _FEATURE_REGRANTING ("false" hides Regranting), _REGRANTING_BACKFILLED ("false" shows a notice
-# on the regranting pages that past rounds aren't imported yet)
+# Substitutions (set on the trigger): _BUCKET, _API_URL, _AUTH_DOMAIN, _AUTH_CLIENT_ID, _AUTH_AUDIENCE
 steps:
   # Skip the whole deploy when a newer commit has reached main since this build started: its
   # own build publishes instead (scripts/deploy/guard.sh, docs/deploy.md). Every later step runs
@@ -63,8 +61,6 @@ steps:
       - "VITE_AUTH_DOMAIN=${_AUTH_DOMAIN}"
       - "VITE_AUTH_CLIENT_ID=${_AUTH_CLIENT_ID}"
       - "VITE_AUTH_AUDIENCE=${_AUTH_AUDIENCE}"
-      - "VITE_FEATURE_REGRANTING=${_FEATURE_REGRANTING}"
-      - "VITE_REGRANTING_BACKFILLED=${_REGRANTING_BACKFILLED}"
     args:
       [
         "scripts/deploy/unless-skipped.sh",
@@ -126,5 +122,3 @@ substitutions:
   # that changes one of them, since only such a commit starts a newer build. Keep in sync with the
   # trigger (docs/deploy.md).
   _GUARD_INCLUDE: "apps/admin/** apps/api/src/** apps/api/prisma/schema.prisma apps/api/package.json apps/api/tsconfig*.json packages/** pnpm-lock.yaml pnpm-workspace.yaml cloudbuild.admin.yaml scripts/deploy/**"
-  _FEATURE_REGRANTING: "true"
-  _REGRANTING_BACKFILLED: "false"
