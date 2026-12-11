@@ -27,8 +27,9 @@ export const GiftcardPurchaseDetails: React.FC<{
   const slug = product?.slug?.current;
   const sendAt = status.sendAt ? formatOsloDateTime(status.sendAt) : "";
 
+  // A PDF gift card is ready before the payment arrives; an SMS still waits for it
   const body =
-    status.status === "pending"
+    status.status === "pending" && status.delivery === "sms"
       ? texts?.pending_text
       : status.delivery === "sms"
         ? fillGiftcardText(texts?.sms_text, { dato: sendAt, mottaker: status.recipientName })

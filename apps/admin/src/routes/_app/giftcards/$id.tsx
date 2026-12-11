@@ -229,7 +229,7 @@ function GiftcardRecord({ giftcardId }: { giftcardId: number }) {
       )}
       <PageSection
         title="Recipient page"
-        description="Shown once the gift card is paid; never when it's cancelled."
+        description="Shown from the purchase, also before a bank transfer arrives; never when it's cancelled."
       >
         {giftcard.recipientUrl ? (
           <a
@@ -244,11 +244,9 @@ function GiftcardRecord({ giftcardId }: { giftcardId: number }) {
           </a>
         ) : (
           <p className="text-muted-foreground">
-            {giftcard.status === "pending"
-              ? "Not paid yet: the page shows the gift once it is."
-              : giftcard.status === "cancelled"
-                ? "Cancelled: the page doesn't show the gift."
-                : "This gift card has no personal page."}
+            {giftcard.status === "cancelled"
+              ? "Cancelled: the page doesn't show the gift."
+              : "This gift card has no personal page."}
           </p>
         )}
       </PageSection>

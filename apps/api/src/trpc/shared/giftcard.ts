@@ -73,6 +73,8 @@ export const giftcardRegisterOutput = z.object({
   amount: z.number(),
   registrationToken: z.string().nullable(),
   paymentProviderUrl: z.string(),
+  /** The recipient code, for the filled-in certificate right away (/api/gavebevis/<code>) */
+  code: z.string(),
 });
 
 export const giftcardStatusInput = z.object({
@@ -89,7 +91,7 @@ export const giftcardStatusOutput = z.object({
   sendAt: z.string().nullable(),
   /** pending until the payment is received */
   status: z.enum(["pending", "paid", "sending", "sent", "failed", "cancelled"]),
-  /** The recipient code once paid, for the filled-in certificate (/api/gavebevis/<code>) */
+  /** The recipient code (null when cancelled), for the filled-in certificate */
   code: z.string().nullable(),
 });
 

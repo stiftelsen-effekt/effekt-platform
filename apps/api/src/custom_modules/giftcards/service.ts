@@ -44,6 +44,8 @@ export type GiftcardRegistration =
         amount: number;
         registrationToken: string | null;
         paymentProviderUrl: string;
+        /** The recipient code: the certificate and recipient page work before the money arrives */
+        code: string;
       };
     }
   | { ok: false; message: string };
@@ -103,13 +105,15 @@ export async function registerGiftcard(
     referralCode: input.referralCode ?? undefined,
   };
 
+  let code = "";
   const result = await registerPendingDonation(body, {
     onNewKID: async (KID) => {
       for (let attempt = 1; ; attempt++) {
+        code = generateGiftcardCode();
         try {
           await DAO.giftcards.add({
             KID,
-            code: generateGiftcardCode(),
+            code,
             productId: product.id,
             units: input.units,
             amount,
@@ -137,6 +141,7 @@ export async function registerGiftcard(
       amount,
       registrationToken: result.content.registrationToken,
       paymentProviderUrl: result.content.paymentProviderUrl,
+      code,
     },
   };
 }
@@ -358,9 +363,9 @@ export async function getGiftcardStatus(KID: string) {
     recipientName: giftcard.recipientName,
     sendAt: giftcard.sendAt ? giftcard.sendAt.toISOString() : null,
     status: giftcard.status,
-    // For the buyer's link to the filled-in certificate, once paid (the recipient's page and the
-    // certificate only exist for paid gift cards). This browser registered the gift card.
-    code: giftcard.status === "pending" || giftcard.status === "cancelled" ? null : giftcard.code,
+    // For the buyer's link to the filled-in certificate, also before a bank transfer has arrived
+    // (we assume it will, and remind the buyer if not). This browser registered the gift card.
+    code: giftcard.status === "cancelled" ? null : giftcard.code,
   };
 }
 
@@ -390,7 +395,9 @@ export async function getGiftForRecipient(
 ): Promise<GiftForRecipient | null> {
   if (!GIFTCARD_CODE_PATTERN.test(code)) return null;
   const giftcard = await DAO.giftcards.getByCode(code);
-  if (!giftcard || giftcard.status === "pending" || giftcard.status === "cancelled") return null;
+  // Unpaid ones too: a bank transfer takes days, and a gift bought on Christmas Eve is printed
+  // the same evening. The payment follow-up e-mails remind buyers whose money doesn't arrive.
+  if (!giftcard || giftcard.status === "cancelled") return null;
   const givenAt = giftcard.sentAt ?? giftcard.sendAt ?? giftcard.paidAt ?? now;
   if (now.getTime() - givenAt.getTime() > GIFT_PAGE_DAYS * 24 * 60 * 60 * 1000) return null;
   const product = await DAO.giftcards.getProductByID(giftcard.productId);

@@ -174,15 +174,15 @@ describe("tRPC giftcards router (admin)", () => {
     ]);
   });
 
-  it("has no recipient page link while not paid or when cancelled", async () => {
+  it("has a recipient page link from the purchase (also unpaid), but not when cancelled", async () => {
     vi.spyOn(DAO.giftcards, "getProductBySlug").mockResolvedValue(product);
     vi.spyOn(DAO.donations, "getAllByKID").mockResolvedValue([]);
     const getByID = vi.spyOn(DAO.giftcards, "getAdminByID");
-    for (const status of ["pending", "cancelled"] as const) {
-      getByID.mockResolvedValueOnce({ ...row, status });
-      expect((await admin().get({ id: 3 })).recipientUrl).toBeNull();
-    }
-    for (const status of ["paid", "sending", "sent"] as const) {
+    getByID.mockResolvedValueOnce({ ...row, status: "cancelled" });
+    const cancelled = await admin().get({ id: 3 });
+    expect(cancelled.recipientUrl).toBeNull();
+    expect(cancelled.certificateUrl).toBeNull();
+    for (const status of ["pending", "paid", "sending", "sent"] as const) {
       getByID.mockResolvedValueOnce({ ...row, status });
       expect((await admin().get({ id: 3 })).recipientUrl).toMatch(/\/gave\/kxbmtrwpzd$/);
     }

@@ -167,8 +167,11 @@ describe("registerGiftcard", () => {
         amount: 300,
         registrationToken: "token",
         paymentProviderUrl: "https://vipps",
+        // The code stored with the gift card, for the certificate before the payment arrives
+        code: add.mock.calls[0][0].code,
       },
     });
+    expect(add.mock.calls[0][0].code).toMatch(GIFTCARD_CODE_PATTERN);
     const body = register.mock.calls[0][0];
     expect(body.amount).toBe(300);
     expect(body.recurring).toBe(false);
@@ -364,9 +367,9 @@ describe("getGiftForRecipient", () => {
     });
   });
 
-  it("hides unpaid and cancelled gift cards", async () => {
-    const getByCode = lookup(giftcard({ status: "pending" }));
-    expect(await getGiftForRecipient("kxbmtrwpzd", now)).toBe(null);
+  it("shows a gift card whose bank transfer hasn't arrived yet, and hides a cancelled one", async () => {
+    const getByCode = lookup(giftcard({ status: "pending", paidAt: null }));
+    expect((await getGiftForRecipient("kxbmtrwpzd", now))?.recipientName).toBe("Mia");
     getByCode.mockResolvedValue(giftcard({ status: "cancelled" }));
     expect(await getGiftForRecipient("kxbmtrwpzd", now)).toBe(null);
   });
@@ -394,11 +397,11 @@ describe("gift certificate links", () => {
     expect(certificateUrl(product, null)).toMatch(/\/gavekort\/malaria\/gavebevis$/);
   });
 
-  it("gives the buyer's thank-you page the code only once the gift card is paid", async () => {
+  it("gives the buyer's thank-you page the code, also before the payment arrives", async () => {
     vi.spyOn(DAO.giftcards, "getProductByID").mockResolvedValue(product);
     const getByKID = vi.spyOn(DAO.giftcards, "getByKID");
     for (const [status, code] of [
-      ["pending", null],
+      ["pending", "kxbmtrwpzd"],
       ["cancelled", null],
       ["paid", "kxbmtrwpzd"],
       ["sent", "kxbmtrwpzd"],

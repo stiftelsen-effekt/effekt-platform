@@ -105,16 +105,16 @@ export const giftcardsRouter = router({
       ...toApiRow(row),
       unit: product ? (row.units === 1 ? product.unitSingular : product.unitPlural) : null,
       smsText,
-      /** The recipient's page; null until paid and when cancelled, as the page shows nothing then */
+      /** The recipient's page; null when cancelled, as the page shows nothing then */
       recipientUrl:
-        row.code && link && row.status !== "pending" && row.status !== "cancelled"
+        row.code && link && row.status !== "cancelled"
           ? /^https?:\/\//.test(link)
             ? link
             : `https://${link}`
           : null,
       /** The certificate filled in for this gift card, on the same terms as the recipient's page */
       certificateUrl:
-        row.code && product && row.status !== "pending" && row.status !== "cancelled"
+        row.code && product && row.status !== "cancelled"
           ? certificateUrl(product, row.code)
           : null,
       donations: donations.map((d) => ({

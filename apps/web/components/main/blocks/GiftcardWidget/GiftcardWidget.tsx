@@ -135,7 +135,11 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [registration, setRegistration] = useState<{ KID: string; amount: number } | null>(null);
+  const [registration, setRegistration] = useState<{
+    KID: string;
+    amount: number;
+    code: string;
+  } | null>(null);
   const inFlight = useRef(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -263,7 +267,7 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
           .mutate({ KID: result.KID, registrationToken: result.registrationToken })
           .catch((err) => console.error("Could not send the bank details e-mail", err));
       }
-      setRegistration({ KID: result.KID, amount: result.amount });
+      setRegistration({ KID: result.KID, amount: result.amount, code: result.code });
       inFlight.current = false;
       setSubmitting(false);
       goTo("bank");
@@ -733,9 +737,9 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
               {submitting ? (
                 <Spinner className={styles.spinner} />
               ) : (
-                paymentMethods.find((m) => m._type === form.method)?.single_button_text ||
-                paymentMethods.find((m) => m._type === form.method)?.button_text ||
-                (form.method === "vipps" ? "Gi med Vipps" : "Gi med bank")
+                // "Neste" like the donation widget: the method is chosen with the radio buttons,
+                // and the bank details only show after this
+                page.next_button_text || "Neste"
               )}
             </button>
             {submitError && (
@@ -784,8 +788,8 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
                 recipientName: form.recipientName.trim(),
                 sendAt: sendAtIso,
                 status: "pending",
-                // Not paid yet: the blank certificate; the receipt e-mail links the filled-in one
-                code: null,
+                // The filled-in certificate right away: we don't wait for the transfer to arrive
+                code: registration.code,
               }}
             />
           </div>
