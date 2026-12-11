@@ -13,7 +13,12 @@ const fetchCertificate = groq`
  * receipt e-mails link to that path.
  */
 export const getGiftcardCertificateUrl = async (slug: string): Promise<string | null> => {
+  const url = await getGiftcardCertificateTemplateUrl(slug);
+  return url ? `${url}?dl=gavebevis-${encodeURIComponent(slug)}.pdf` : null;
+};
+
+/** The PDF itself on Sanity's CDN, the template the personal certificate is filled in from */
+export const getGiftcardCertificateTemplateUrl = async (slug: string): Promise<string | null> => {
   const data = await getClient().fetch<{ url?: string | null } | null>(fetchCertificate, { slug });
-  if (!data?.url) return null;
-  return `${data.url}?dl=gavebevis-${encodeURIComponent(slug)}.pdf`;
+  return data?.url ?? null;
 };

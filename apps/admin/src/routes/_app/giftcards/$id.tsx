@@ -252,6 +252,23 @@ function GiftcardRecord({ giftcardId }: { giftcardId: number }) {
           </p>
         )}
       </PageSection>
+      {giftcard.certificateUrl && (
+        <PageSection
+          title="Gift certificate"
+          description="The PDF filled in for this gift card: what the buyer's receipt links to."
+        >
+          <a
+            href={giftcard.certificateUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-accent underline-offset-2 hover:underline"
+          >
+            Download the gift certificate (PDF)
+            <ArrowUpRightIcon className="size-3.5" />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        </PageSection>
+      )}
       <PageSection title="Donations on this KID">
         {giftcard.donations.length ? (
           <ul className="grid gap-1">

@@ -22,6 +22,8 @@ export const GiftcardCalendar: React.FC<{
   const focusAfterMove = useRef(false);
 
   useEffect(() => {
+    // Follows a date chosen outside the calendar (the time dropdown, a reset) to its month
+    // oxlint-disable-next-line react/set-state-in-effect
     if (value.slice(0, 7) !== month) setMonth(value.slice(0, 7));
     // Only follow the value when it moves to another month
     // eslint-disable-next-line react-hooks/exhaustive-deps

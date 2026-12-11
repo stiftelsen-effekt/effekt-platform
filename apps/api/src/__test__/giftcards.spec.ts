@@ -9,6 +9,8 @@ import {
 } from "../custom_modules/giftcards/text";
 import * as pending from "../custom_modules/pendingDonationRegistration";
 import {
+  certificateUrl,
+  getGiftcardStatus,
   getGiftForRecipient,
   GIFT_PAGE_DAYS,
   handleGiftcardDonation,
@@ -381,5 +383,28 @@ describe("getGiftForRecipient", () => {
     expect(await getGiftForRecipient("KXBMTRWPZD", now)).toBe(null);
     expect(await getGiftForRecipient("' OR 1=1 --", now)).toBe(null);
     expect(getByCode.mock.calls.length).toBe(0);
+  });
+});
+
+describe("gift certificate links", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("links the filled-in certificate when the gift card has a code, else the blank one", () => {
+    expect(certificateUrl(product, "kxbmtrwpzd")).toMatch(/\/api\/gavebevis\/kxbmtrwpzd$/);
+    expect(certificateUrl(product, null)).toMatch(/\/gavekort\/malaria\/gavebevis$/);
+  });
+
+  it("gives the buyer's thank-you page the code only once the gift card is paid", async () => {
+    vi.spyOn(DAO.giftcards, "getProductByID").mockResolvedValue(product);
+    const getByKID = vi.spyOn(DAO.giftcards, "getByKID");
+    for (const [status, code] of [
+      ["pending", null],
+      ["cancelled", null],
+      ["paid", "kxbmtrwpzd"],
+      ["sent", "kxbmtrwpzd"],
+    ] as const) {
+      getByKID.mockResolvedValueOnce(giftcard({ status, delivery: "pdf" }));
+      expect((await getGiftcardStatus("12345678"))?.code).toBe(code);
+    }
   });
 });

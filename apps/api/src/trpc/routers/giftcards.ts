@@ -112,6 +112,11 @@ export const giftcardsRouter = router({
             ? link
             : `https://${link}`
           : null,
+      /** The certificate filled in for this gift card, on the same terms as the recipient's page */
+      certificateUrl:
+        row.code && product && row.status !== "pending" && row.status !== "cancelled"
+          ? certificateUrl(product, row.code)
+          : null,
       donations: donations.map((d) => ({
         id: d.id,
         sum: String(d.sum),

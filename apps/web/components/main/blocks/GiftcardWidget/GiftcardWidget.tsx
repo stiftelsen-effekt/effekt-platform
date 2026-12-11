@@ -75,6 +75,7 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
   useEffect(() => {
     // The Danish site's backend has no gift cards: show "not available" without asking it
     if (!isProcedureAvailable(mainLocale, "giftcard.products")) {
+      // oxlint-disable-next-line react/set-state-in-effect -- the same result the fetch below sets
       setProduct(null);
       return;
     }
@@ -174,6 +175,8 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
 
   useEffect(() => {
     if (startPending && product) {
+      // A click on start before the products had loaded: carry it out now they have
+      // oxlint-disable-next-line react/set-state-in-effect
       setStartPending(false);
       next();
     }
@@ -302,6 +305,8 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
   // While the indicator closes (back to the start) it keeps showing the step it was on
   const [shownFlowIndex, setShownFlowIndex] = useState(0);
   useEffect(() => {
+    // Remembers the last step, which the indicator keeps showing while it closes
+    // oxlint-disable-next-line react/set-state-in-effect
     if (flowIndex >= 0) setShownFlowIndex(flowIndex);
   }, [flowIndex]);
   const dotIndex = flowIndex >= 0 ? flowIndex : shownFlowIndex;
@@ -779,6 +784,8 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
                 recipientName: form.recipientName.trim(),
                 sendAt: sendAtIso,
                 status: "pending",
+                // Not paid yet: the blank certificate; the receipt e-mail links the filled-in one
+                code: null,
               }}
             />
           </div>

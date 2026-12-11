@@ -47,6 +47,10 @@ const nextConfig: NextConfig = {
     dangerouslyAllowSVG: true,
   },
   pageExtensions: ["page.tsx", "page.ts", "page.jsx", "page.js"],
+  // The brand font the gift certificate route draws with (pages/api/gavebevis/[code])
+  outputFileTracingIncludes: {
+    "/api/gavebevis/*": ["./lib/fonts/ESKlarheitGrotesk-Regular.ttf"],
+  },
   experimental: {
     optimizePackageImports: ["react-feather"],
     inlineCss: true,

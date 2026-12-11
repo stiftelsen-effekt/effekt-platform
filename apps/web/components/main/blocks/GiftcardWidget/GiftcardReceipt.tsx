@@ -6,7 +6,7 @@ import {
   publicTrpcFor,
   type RouterOutputs,
 } from "../../../../lib/trpc/client";
-import { giftcardCertificateHref } from "../../../../util/giftcardPaths";
+import { giftCertificateHref, giftcardCertificateHref } from "../../../../util/giftcardPaths";
 import { fillGiftcardText, formatKroner, formatOsloDateTime } from "./giftcardForm";
 import { giftcardSessionKey, type GiftcardReceiptDocument, type GiftcardSession } from "./types";
 import styles from "./GiftcardWidget.module.scss";
@@ -61,7 +61,8 @@ export const GiftcardPurchaseDetails: React.FC<{
       {showCertificateLink && slug && product?.has_certificate && status.delivery === "pdf" && (
         <p>
           <a
-            href={giftcardCertificateHref(slug)}
+            // Filled in for this gift card once it is paid, else the blank one to fill in by hand
+            href={status.code ? giftCertificateHref(status.code) : giftcardCertificateHref(slug)}
             className={styles.link}
             data-cy="giftcard-certificate-link"
           >

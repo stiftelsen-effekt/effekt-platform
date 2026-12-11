@@ -10,6 +10,9 @@ export const GIFTCARD_CERTIFICATE_SEGMENT = "gavebevis";
 export const giftcardCertificateHref = (slug: string) =>
   `/${GIFTCARD_PATH}/${slug}/${GIFTCARD_CERTIFICATE_SEGMENT}`;
 
+/** The certificate filled in for one gift card (pages/api/gavebevis/[code]) */
+export const giftCertificateHref = (code: string) => `/api/gavebevis/${code}`;
+
 /** The product slug of a /gavekort/<slug>/gavebevis path, or null */
 export const parseGiftcardCertificatePath = (path: string[]): string | null =>
   path.length === 3 &&

@@ -145,9 +145,14 @@ export async function registerGiftcard(
 export const formatOsloDateTime = (date: Date) =>
   DateTime.fromJSDate(date).setZone(OSLO_ZONE).toFormat("dd.LL.yyyy 'kl.' HH:mm");
 
-/** The website page that serves a product's self-fill PDF (apps/web) */
-export const certificateUrl = (product: GiftcardProduct) =>
-  `${config.frontend_url || "https://gieffektivt.no"}/gavekort/${product.slug}/gavebevis`;
+/**
+ * The gift certificate PDF on the website (apps/web): filled in for this gift card when it has a
+ * recipient code (/api/gavebevis/<code>), else the product's blank self-fill one
+ */
+export const certificateUrl = (product: GiftcardProduct, code?: string | null) => {
+  const base = config.frontend_url || "https://gieffektivt.no";
+  return code ? `${base}/api/gavebevis/${code}` : `${base}/gavekort/${product.slug}/gavebevis`;
+};
 
 type ReceiptDonation = {
   id: number;
@@ -213,7 +218,7 @@ export function giftcardReceiptPersonalization(
     isSms: giftcard.delivery === "sms",
     isPdf: giftcard.delivery === "pdf",
     sendAt: giftcard.sendAt ? formatOsloDateTime(giftcard.sendAt) : null,
-    certificateUrl: certificateUrl(product),
+    certificateUrl: certificateUrl(product, giftcard.code),
   };
 }
 
@@ -332,7 +337,7 @@ async function sendSmsSentEmail(giftcard: Giftcard, product: GiftcardProduct) {
       units: giftcard.units,
       unit: giftcard.units === 1 ? product.unitSingular : product.unitPlural,
       productName: product.name,
-      certificateUrl: certificateUrl(product),
+      certificateUrl: certificateUrl(product, giftcard.code),
     },
   });
   if (result !== false && result.statusCode === 202) {
@@ -353,6 +358,9 @@ export async function getGiftcardStatus(KID: string) {
     recipientName: giftcard.recipientName,
     sendAt: giftcard.sendAt ? giftcard.sendAt.toISOString() : null,
     status: giftcard.status,
+    // For the buyer's link to the filled-in certificate, once paid (the recipient's page and the
+    // certificate only exist for paid gift cards). This browser registered the gift card.
+    code: giftcard.status === "pending" || giftcard.status === "cancelled" ? null : giftcard.code,
   };
 }
 

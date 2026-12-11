@@ -89,6 +89,8 @@ export const giftcardStatusOutput = z.object({
   sendAt: z.string().nullable(),
   /** pending until the payment is received */
   status: z.enum(["pending", "paid", "sending", "sent", "failed", "cancelled"]),
+  /** The recipient code once paid, for the filled-in certificate (/api/gavebevis/<code>) */
+  code: z.string().nullable(),
 });
 
 /** The code in the recipient's link, gieffektivt.no/gave/<code> */

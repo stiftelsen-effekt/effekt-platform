@@ -1,0 +1,188 @@
+import { PDFDocument, PDFRef, PDFString, PDFTextField, type PDFFont } from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
+import QRCode from "qrcode";
+
+/**
+ * The personal gift certificate: the product's PDF from Sanity, with its form fields filled in from
+ * the gift card. The templates have these text fields (a PDF without them is served unchanged, as
+ * the blank self-fill certificate):
+ *
+ * - `antall`: the number of units, locked (it is what was paid for)
+ * - `mottaker`, `hilsen`, `avsender`: the recipient, greeting and giver, left editable so the
+ *   buyer can change them before printing
+ * - `lenke`: the recipient's page (gieffektivt.no/gave/<code>), locked and clickable
+ * - `qr`: an empty box where the QR code of that link is drawn
+ */
+export const CERTIFICATE_FIELDS = {
+  units: "antall",
+  recipient: "mottaker",
+  message: "hilsen",
+  sender: "avsender",
+  link: "lenke",
+  qr: "qr",
+} as const;
+
+export type CertificateGift = {
+  units: number;
+  recipientName: string;
+  senderName: string;
+  message: string | null;
+  /** The recipient's page without https://, e.g. gieffektivt.no/gave/kxbmtrwpzd */
+  link: string;
+};
+
+/**
+ * Only the characters the font can draw: emoji and other symbols in a greeting are left out (a
+ * PDF font can't fall back to another font for them), and the spaces around them tidied.
+ */
+export const drawableText = (text: string, font: PDFFont): string => {
+  const supported = new Set(font.getCharacterSet());
+  return Array.from(text.normalize("NFC"))
+    .filter((ch) => ch === "\n" || supported.has(ch.codePointAt(0)!))
+    .join("")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/ +\n/g, "\n")
+    .trim();
+};
+
+const textField = (pdf: PDFDocument, name: string): PDFTextField | null => {
+  const field = pdf.getForm().getFieldMaybe(name);
+  return field instanceof PDFTextField ? field : null;
+};
+
+/** The template filled in for this gift card, or the template as it is if it has no fields */
+export async function fillGiftCertificate(
+  template: Uint8Array,
+  gift: CertificateGift,
+  fontBytes: Uint8Array,
+): Promise<Uint8Array> {
+  const pdf = await PDFDocument.load(template);
+  if (!textField(pdf, CERTIFICATE_FIELDS.units)) return template;
+  pdf.registerFontkit(fontkit);
+  // The whole font, not a subset: the editable fields must be able to draw what the buyer types
+  // No ligatures: pdf-lib spaces a ligature ("ff" in gieffektivt) as the letters it replaces
+  const font = await pdf.embedFont(fontBytes, { subset: false, features: { liga: false } });
+
+  const form = pdf.getForm();
+  const set = (name: string, value: string) => textField(pdf, name)?.setText(value);
+  set(CERTIFICATE_FIELDS.recipient, drawableText(gift.recipientName, font));
+  set(CERTIFICATE_FIELDS.message, drawableText(gift.message ?? "", font));
+  set(CERTIFICATE_FIELDS.sender, drawableText(gift.senderName, font));
+  // The greeting at the body text's size, smaller only if it doesn't fit its box
+  const messageField = textField(pdf, CERTIFICATE_FIELDS.message);
+  if (messageField) {
+    const [{ box }] = widgetsOf(pdf, messageField);
+    const text = messageField.getText() ?? "";
+    messageField.setFontSize(fitFontSize(text, font, box, fieldFontSize(messageField)));
+  }
+  form.updateFieldAppearances(font);
+
+  // The number, link and QR code are fixed: drawn into the page in place of their fields. The
+  // names and greeting stay fields the buyer can still edit.
+  const url = `https://${gift.link.replace(/^https?:\/\//, "")}`;
+  drawInPlace(pdf, CERTIFICATE_FIELDS.units, String(gift.units), font, "center");
+  drawInPlace(pdf, CERTIFICATE_FIELDS.link, gift.link, font, "left", url);
+  const qrField = textField(pdf, CERTIFICATE_FIELDS.qr);
+  if (qrField) {
+    const png = await QRCode.toBuffer(url, { margin: 0, width: 512, errorCorrectionLevel: "M" });
+    const image = await pdf.embedPng(png);
+    for (const { page, box } of widgetsOf(pdf, qrField)) {
+      page.drawImage(image, box);
+      // On screen, the QR code is a link too
+      page.node.addAnnot(linkAnnotation(pdf, box, url));
+    }
+    form.removeField(qrField);
+  }
+  removeDanglingAnnotations(pdf);
+  return pdf.save();
+}
+
+/** pdf-lib's removeField can leave the page pointing at the removed widgets: drop those */
+function removeDanglingAnnotations(pdf: PDFDocument) {
+  for (const page of pdf.getPages()) {
+    const annots = page.node.Annots();
+    if (!annots) continue;
+    for (let i = annots.size() - 1; i >= 0; i--) {
+      const entry = annots.get(i);
+      if (entry instanceof PDFRef && !pdf.context.lookup(entry)) annots.remove(i);
+    }
+  }
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/**
+ * The largest size up to `max` (in half points, down to 7) at which `text`, wrapped at word
+ * breaks, fits in the box
+ */
+export function fitFontSize(text: string, font: PDFFont, box: Box, max: number): number {
+  const fits = (size: number) => {
+    const width = box.width - 4;
+    let lines = 0;
+    for (const paragraph of text.split("\n")) {
+      let line = "";
+      lines++;
+      for (const word of paragraph.split(" ")) {
+        const next = line ? `${line} ${word}` : word;
+        if (line && font.widthOfTextAtSize(next, size) > width) {
+          lines++;
+          line = word;
+        } else line = next;
+      }
+    }
+    return lines * font.heightAtSize(size) * 1.15 <= box.height - 4;
+  };
+  for (let size = max; size > 7; size -= 0.5) if (fits(size)) return size;
+  return 7;
+}
+
+const widgetsOf = (pdf: PDFDocument, field: PDFTextField) =>
+  field.acroField.getWidgets().map((widget) => ({
+    page: pdf.getPages().find((p) => p.ref === widget.P()) ?? pdf.getPage(0),
+    box: widget.getRectangle() as Box,
+  }));
+
+/** The field's font size from its default appearance ("/F0 12 Tf"), else 12 */
+const fieldFontSize = (field: PDFTextField) => {
+  const match = /([\d.]+)\s+Tf/.exec(field.acroField.getDefaultAppearance() ?? "");
+  const size = match ? Number(match[1]) : 0;
+  return size > 0 ? size : 12;
+};
+
+/** Draws `text` where the field is, vertically centred, then removes the field */
+function drawInPlace(
+  pdf: PDFDocument,
+  name: string,
+  text: string,
+  font: PDFFont,
+  align: "left" | "center",
+  linkTo?: string,
+) {
+  const field = textField(pdf, name);
+  if (!field) return;
+  const size = fieldFontSize(field);
+  for (const { page, box } of widgetsOf(pdf, field)) {
+    const width = font.widthOfTextAtSize(text, size);
+    const x = align === "center" ? box.x + (box.width - width) / 2 : box.x;
+    const y = box.y + (box.height - font.heightAtSize(size, { descender: false })) / 2;
+    page.drawText(text, { x, y, size, font });
+    if (linkTo)
+      page.node.addAnnot(linkAnnotation(pdf, { x, y: box.y, width, height: box.height }, linkTo));
+  }
+  pdf.getForm().removeField(field);
+}
+
+const linkAnnotation = (
+  pdf: PDFDocument,
+  box: { x: number; y: number; width: number; height: number },
+  url: string,
+) =>
+  pdf.context.register(
+    pdf.context.obj({
+      Type: "Annot",
+      Subtype: "Link",
+      Rect: [box.x, box.y, box.x + box.width, box.y + box.height],
+      Border: [0, 0, 0],
+      A: { Type: "Action", S: "URI", URI: PDFString.of(url) },
+    }),
+  );
