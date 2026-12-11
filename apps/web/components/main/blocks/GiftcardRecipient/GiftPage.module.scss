@@ -121,7 +121,7 @@ $wide: 1100px; // two columns from here
 .chapterTitle {
   font-size: var(--type-title);
   line-height: 1.08;
-  margin: 0.75rem 0 clamp(1rem, 3vh, 2rem);
+  margin: 0.75rem 0 clamp(1.5rem, 4.5vh, 3rem);
   max-width: 18ch;
 }
 
@@ -224,6 +224,13 @@ $wide: 1100px; // two columns from here
   max-width: 11ch;
   margin: clamp(0.5rem, 2vh, 1rem) 0 0;
   animation: rise 900ms 80ms $ease-out both;
+}
+
+// "Til <name>" above the heading, set like "Fra <name>" under it
+.heroTo {
+  max-width: 24ch;
+  margin: 0 0 clamp(0.25rem, 1vh, 0.5rem);
+  animation: rise 700ms $ease-out both;
 }
 
 // The giver's name under the heading: long names ("Teamet på jobben") never unbalance it
@@ -429,9 +436,34 @@ $wide: 1100px; // two columns from here
   margin: 0;
 }
 
+// Takes the reader on to the impact slide
 .scrollHint {
   margin-top: clamp(1.5rem, 4vh, 3rem);
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--type-lead);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
   animation: nudge 2.4s 2.4s ease-in-out infinite;
+}
+
+// The site's logo in the greeting slide's corner, as on the first slide
+.slideLogo {
+  position: absolute;
+  top: clamp(1rem, 3vh, 2rem);
+  left: $gutter;
+  width: clamp(120px, 12vw, 170px);
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
 }
 
 // ----- Impact: the number, a unit chart and what it means ----------------------------------
@@ -735,8 +767,8 @@ $wide: 1100px; // two columns from here
 
 .legendTop {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 2rem;
+  flex-direction: column;
+  gap: 0.5rem;
   margin: 0 0 clamp(1rem, 3vh, 1.75rem);
   font-size: clamp(16px, min(1.5vw, 2.6vh), 22px);
   line-height: 1.3;
@@ -838,8 +870,8 @@ $wide: 1100px; // two columns from here
 
 .legend {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
+  flex-direction: column;
+  gap: 0.35rem;
   margin-top: clamp(1rem, 3vh, 2rem);
   opacity: 0.8;
 }
@@ -1004,6 +1036,14 @@ $wide: 1100px; // two columns from here
 
 .chapterVisual {
   min-width: 0;
+}
+
+// Text first in the page (and on phones), the map or square chart in the left column on wide
+// screens
+.visualLeft > .chapterVisual {
+  @media (min-width: $wide) {
+    order: -1;
+  }
 }
 
 .statLarge {

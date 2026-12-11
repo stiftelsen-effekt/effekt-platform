@@ -13,6 +13,8 @@ const AfricaMap = dynamic(
 const SVG_NS = "http://www.w3.org/2000/svg";
 const STEP_MS = 650;
 const PATTERN_ID = "gift-map-hatch";
+/** The green of the butterfly in our logo (public/favicon.svg): the countries that light up */
+const LOGO_GREEN = "#009a69";
 
 /**
  * The site's Africa map, told as a small animation once the slide is shown: the countries draw
@@ -58,8 +60,8 @@ export const StoryMap: React.FC<{
       pattern.setAttribute("width", "3");
       pattern.setAttribute("height", "3");
       pattern.innerHTML =
-        '<rect width="3" height="3" fill="#fafafa"/>' +
-        '<path d="M 0,3 l 3,-3 M -0.75,0.75 l 1.5,-1.5 M 2.25,3.75 l 1.5,-1.5" stroke="black" stroke-width="1" stroke-linecap="square"/>';
+        `<rect width="3" height="3" fill="${LOGO_GREEN}"/>` +
+        '<path d="M 0,3 l 3,-3 M -0.75,0.75 l 1.5,-1.5 M 2.25,3.75 l 1.5,-1.5" stroke="#007a53" stroke-width="1" stroke-linecap="square"/>';
       if (!noMotion) {
         const drift = document.createElementNS(SVG_NS, "animateTransform");
         drift.setAttribute("attributeName", "patternTransform");

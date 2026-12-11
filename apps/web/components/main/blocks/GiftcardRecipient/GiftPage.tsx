@@ -153,7 +153,7 @@ export const GiftPage: React.FC<{
       </Link>
     </header>
     {gift ? (
-      <Gift gift={gift} product={product} />
+      <Gift gift={gift} product={product} siteLogo={siteLogo} />
     ) : (
       <section className={styles.unavailable}>
         <h2>Gaven din er trygt på plass.</h2>
@@ -189,10 +189,11 @@ const SiteLogo: React.FC<{ image?: SanityImageObject | null; priority?: boolean 
     <img src={logo.src} alt="Gi Effektivt." />
   );
 
-const Gift: React.FC<{ gift: GiftcardGift; product: GiftPageProduct | null }> = ({
-  gift,
-  product,
-}) => {
+const Gift: React.FC<{
+  gift: GiftcardGift;
+  product: GiftPageProduct | null;
+  siteLogo?: SanityImageObject | null;
+}> = ({ gift, product, siteLogo }) => {
   const [opened, setOpened] = useState(false);
   const noMotion = useNoMotion();
   const unit = gift.units === 1 ? gift.unitSingular : gift.unitPlural;
@@ -222,6 +223,7 @@ const Gift: React.FC<{ gift: GiftcardGift; product: GiftPageProduct | null }> = 
   }, [opened, noMotion]);
 
   const greetingRef = useRef<HTMLElement | null>(null);
+  const impactRef = useRef<HTMLElement | null>(null);
   const openTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(openTimer.current), []);
   const open = () => {
@@ -243,9 +245,9 @@ const Gift: React.FC<{ gift: GiftcardGift; product: GiftPageProduct | null }> = 
   return (
     <>
       <section className={`${styles.slide} ${styles.hero}`} data-opened={opened}>
-        <span className="detailheader">Til {gift.recipientName}</span>
+        <p className={`${styles.lead} ${styles.heroTo}`}>Til {gift.recipientName}</p>
         <h1 className={`${styles.display} ${styles.heroTitle}`}>Du har fått en gave</h1>
-        <p className={`${styles.lead} ${styles.heroFrom}`}>fra {gift.senderName}</p>
+        <p className={`${styles.lead} ${styles.heroFrom}`}>Fra {gift.senderName}</p>
 
         <button
           type="button"
@@ -274,6 +276,9 @@ const Gift: React.FC<{ gift: GiftcardGift; product: GiftPageProduct | null }> = 
       {opened && (
         <>
           <Slide className={styles.greeting} innerRef={greetingRef} focusable>
+            <Link href="/" aria-label="Gi Effektivt" className={styles.slideLogo}>
+              <SiteLogo image={siteLogo} />
+            </Link>
             <div className={styles.card}>
               <span className="detailheader">{formatGivenAt(gift.givenAt)}</span>
               <p className={styles.cardTo}>Kjære {gift.recipientName},</p>
@@ -283,10 +288,18 @@ const Gift: React.FC<{ gift: GiftcardGift; product: GiftPageProduct | null }> = 
               </p>
               <p className={styles.cardFrom}>Hilsen {gift.senderName}</p>
             </div>
-            <span className={`detailheader ${styles.scrollHint}`}>Se hva gaven gjør ↓</span>
+            <button
+              type="button"
+              className={styles.scrollHint}
+              onClick={() =>
+                impactRef.current?.scrollIntoView({ behavior: noMotion ? "auto" : "smooth" })
+              }
+            >
+              Se hva gaven gjør ↓
+            </button>
           </Slide>
 
-          <Impact units={gift.units} unit={unit} impact={impact} />
+          <Impact units={gift.units} unit={unit} impact={impact} innerRef={impactRef} />
 
           {story.map((chapter, i) => (
             <StoryChapter
@@ -377,11 +390,12 @@ const Impact: React.FC<{
   units: number;
   unit: string;
   impact: string;
-}> = ({ units, unit, impact }) => {
+  innerRef?: React.MutableRefObject<HTMLElement | null>;
+}> = ({ units, unit, impact, innerRef }) => {
   const perSquare = Math.max(1, Math.ceil(units / MAX_SQUARES));
   const squares = Math.ceil(units / perSquare);
   return (
-    <Slide className={styles.impact} dark>
+    <Slide className={styles.impact} dark innerRef={innerRef}>
       {(visible: boolean) => (
         <div className={styles.split}>
           <div>
@@ -479,35 +493,34 @@ const StoryChapter: React.FC<{
           );
         }
 
-        if (visual || statBeside) {
+        if (visual) {
+          // The text comes first in the page, so phones show the title before the map or
+          // chart; wide screens still put the visual in the left column
+          return (
+            <div className={`${styles.split} ${styles.visualLeft}`}>
+              <div>
+                {title}
+                {stat}
+                {body}
+              </div>
+              <div className={styles.chapterVisual}>
+                {hasWaffle && <Waffle data={chapter.waffle!} start={visible} />}
+                {countries.length > 0 && (
+                  <StoryMap countries={countries} caption={chapter.map?.caption} start={visible} />
+                )}
+              </div>
+            </div>
+          );
+        }
+
+        if (statBeside) {
           return (
             <div className={styles.split}>
-              {visual ? (
-                <div className={styles.chapterVisual}>
-                  {hasWaffle && <Waffle data={chapter.waffle!} start={visible} />}
-                  {countries.length > 0 && (
-                    <StoryMap
-                      countries={countries}
-                      caption={chapter.map?.caption}
-                      start={visible}
-                    />
-                  )}
-                </div>
-              ) : (
-                <div>
-                  {title}
-                  {body}
-                </div>
-              )}
-              {visual ? (
-                <div>
-                  {title}
-                  {stat}
-                  {body}
-                </div>
-              ) : (
-                <div>{stat}</div>
-              )}
+              <div>
+                {title}
+                {body}
+              </div>
+              <div>{stat}</div>
             </div>
           );
         }
