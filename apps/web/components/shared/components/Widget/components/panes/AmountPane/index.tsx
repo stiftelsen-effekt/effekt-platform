@@ -1,9 +1,10 @@
 import React from "react";
+import { usePlausible } from "next-plausible";
 import { useWidgetDispatch, useWidgetSelector } from "../../../store/store";
 import { NextButton } from "../../shared/Buttons/NavigationButtons";
 import { State } from "../../../store/state";
 import { setRecurring, nextPane } from "../../../store/actions";
-import { RecurringDonation } from "../../../types/Enums";
+import { RecurringDonation, ShareType } from "../../../types/Enums";
 import {
   AmountContext,
   OperationsConfig,
@@ -19,6 +20,10 @@ import { useAmountCalculation } from "./useAmountCalculation";
 import { thousandize } from "../../../../../../../util/formatting";
 import { RadioButtonGroup } from "../../../../RadioButton/RadioButtonGroup";
 import { usePrefilledCauseAreaIds } from "../../hooks";
+import {
+  SUBMIT_DONATION_PANE_EVENT,
+  submitDonationPaneProps,
+} from "../../../utils/submitDonationPaneEvent";
 import panes from "../Panes.module.scss";
 import styles from "../AmountPane.module.scss";
 
@@ -46,6 +51,7 @@ export const AmountPane: React.FC<AmountPaneProps> = ({
   uiLabels,
 }) => {
   const dispatch = useWidgetDispatch();
+  const plausible = usePlausible();
   const { selectionType, selectedCauseAreaId, recurring, smartDistributionTotal } =
     useWidgetSelector((state: State) => state.donation);
   const causeAreas = useWidgetSelector((state: State) => state.layout.causeAreas) || [];
@@ -54,12 +60,33 @@ export const AmountPane: React.FC<AmountPaneProps> = ({
   const { totalAmount, causeAreaAmounts, orgAmounts, causeAreaDistributionType } =
     useAmountCalculation(selectionType || "single", selectedCauseAreaId || null, causeAreas);
 
-  const handleNext = () => {
-    dispatch(nextPane());
-  };
-
   // Determine the effective total for next button enable/disable logic
   const effectiveTotal = selectedCauseAreaId === -1 ? smartDistributionTotal || 0 : totalAmount;
+
+  // The cause areas the donation goes to: the selected one, or (multiple) every area with an
+  // amount, counting a custom split's organization amounts.
+  const donatedCauseAreaIds = causeAreas
+    .filter((ca) => {
+      if (selectionType === "single") return ca.id === selectedCauseAreaId;
+      if (causeAreaDistributionType[ca.id] === ShareType.CUSTOM) {
+        return ca.organizations.some((org) => (Number(orgAmounts[org.id]) || 0) > 0);
+      }
+      return (Number(causeAreaAmounts[ca.id]) || 0) > 0;
+    })
+    .map((ca) => ca.id);
+
+  const handleNext = () => {
+    plausible(SUBMIT_DONATION_PANE_EVENT, {
+      props: submitDonationPaneProps({
+        recurring,
+        sum: effectiveTotal,
+        causeAreaIds: donatedCauseAreaIds,
+        causeAreaDistributionType,
+        smartDistribution: selectedCauseAreaId === -1,
+      }),
+    });
+    dispatch(nextPane());
+  };
 
   const suggestedSums = recurring
     ? amountContext.preset_amounts_recurring
