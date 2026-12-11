@@ -22,10 +22,14 @@ const requireEnv = (value: string | undefined, name: string): string => {
   return value;
 };
 
+const dataset = requireEnv(process.env.SANITY_STUDIO_API_DATASET, "SANITY_STUDIO_API_DATASET");
+
 export default defineConfig({
-  title: process.env.SANITY_STUDIO_TITLE,
+  // The dataset is part of the title, so editors can see whether they're changing the live
+  // content. It comes from the same value as `dataset` below, so the two can't disagree.
+  title: `${process.env.SANITY_STUDIO_TITLE || "Studio"} · ${dataset}`,
   projectId: requireEnv(process.env.SANITY_STUDIO_API_PROJECT_ID, "SANITY_STUDIO_API_PROJECT_ID"),
-  dataset: requireEnv(process.env.SANITY_STUDIO_API_DATASET, "SANITY_STUDIO_API_DATASET"),
+  dataset,
   document: {
     productionUrl: async (prev, context) => {
       const { document } = context;
