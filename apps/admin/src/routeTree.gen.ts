@@ -18,7 +18,6 @@ import { Route as AppSplatRouteImport } from './routes/_app/$'
 import { Route as AppAvtalegiroChargesRouteImport } from './routes/_app/avtalegiro-charges'
 import { Route as AppAvtalegiroCheckRouteImport } from './routes/_app/avtalegiro-check'
 import { Route as AppChargesRouteImport } from './routes/_app/charges'
-import { Route as AppRegrantingRouteRouteImport } from './routes/_app/regranting/route'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as DesignIndexRouteImport } from './routes/design/index'
@@ -121,11 +120,6 @@ const AppAvtalegiroCheckRoute = AppAvtalegiroCheckRouteImport.update({
 const AppChargesRoute = AppChargesRouteImport.update({
   id: '/charges',
   path: '/charges',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppRegrantingRouteRoute = AppRegrantingRouteRouteImport.update({
-  id: '/regranting',
-  path: '/regranting',
   getParentRoute: () => AppRoute,
 } as any)
 const AppReportsRoute = AppReportsRouteImport.update({
@@ -299,36 +293,36 @@ const AppLogsIdRoute = AppLogsIdRouteImport.update({
   getParentRoute: () => AppRoute,
 } as any)
 const AppRegrantingIndexRoute = AppRegrantingIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppRegrantingRouteRoute,
+  id: '/regranting/',
+  path: '/regranting/',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppRegrantingAdjustmentsRoute =
   AppRegrantingAdjustmentsRouteImport.update({
-    id: '/adjustments',
-    path: '/adjustments',
-    getParentRoute: () => AppRegrantingRouteRoute,
+    id: '/regranting/adjustments',
+    path: '/regranting/adjustments',
+    getParentRoute: () => AppRoute,
   } as any)
 const AppRegrantingCheckRoute = AppRegrantingCheckRouteImport.update({
-  id: '/check',
-  path: '/check',
-  getParentRoute: () => AppRegrantingRouteRoute,
+  id: '/regranting/check',
+  path: '/regranting/check',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppRegrantingOnwardRoute = AppRegrantingOnwardRouteImport.update({
-  id: '/onward',
-  path: '/onward',
-  getParentRoute: () => AppRegrantingRouteRoute,
+  id: '/regranting/onward',
+  path: '/regranting/onward',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppRegrantingOnwardReportsRoute =
   AppRegrantingOnwardReportsRouteImport.update({
-    id: '/onward-reports',
-    path: '/onward-reports',
-    getParentRoute: () => AppRegrantingRouteRoute,
+    id: '/regranting/onward-reports',
+    path: '/regranting/onward-reports',
+    getParentRoute: () => AppRoute,
   } as any)
 const AppRegrantingSettingsRoute = AppRegrantingSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppRegrantingRouteRoute,
+  id: '/regranting/settings',
+  path: '/regranting/settings',
+  getParentRoute: () => AppRoute,
 } as any)
 const DesignDonationsIdRoute = DesignDonationsIdRouteImport.update({
   id: '/donations/$id',
@@ -377,31 +371,31 @@ const AppImportReviewIdRoute = AppImportReviewIdRouteImport.update({
 } as any)
 const AppRegrantingProjectsIndexRoute =
   AppRegrantingProjectsIndexRouteImport.update({
-    id: '/projects/',
-    path: '/projects/',
-    getParentRoute: () => AppRegrantingRouteRoute,
+    id: '/regranting/projects/',
+    path: '/regranting/projects/',
+    getParentRoute: () => AppRoute,
   } as any)
 const AppRegrantingProjectsIdRoute = AppRegrantingProjectsIdRouteImport.update({
-  id: '/projects/$id',
-  path: '/projects/$id',
-  getParentRoute: () => AppRegrantingRouteRoute,
+  id: '/regranting/projects/$id',
+  path: '/regranting/projects/$id',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppRegrantingRecipientsOrganizationIdRoute =
   AppRegrantingRecipientsOrganizationIdRouteImport.update({
-    id: '/recipients/$organizationId',
-    path: '/recipients/$organizationId',
-    getParentRoute: () => AppRegrantingRouteRoute,
+    id: '/regranting/recipients/$organizationId',
+    path: '/regranting/recipients/$organizationId',
+    getParentRoute: () => AppRoute,
   } as any)
 const AppRegrantingRoundsIndexRoute =
   AppRegrantingRoundsIndexRouteImport.update({
-    id: '/rounds/',
-    path: '/rounds/',
-    getParentRoute: () => AppRegrantingRouteRoute,
+    id: '/regranting/rounds/',
+    path: '/regranting/rounds/',
+    getParentRoute: () => AppRoute,
   } as any)
 const AppRegrantingRoundsIdRoute = AppRegrantingRoundsIdRouteImport.update({
-  id: '/rounds/$id',
-  path: '/rounds/$id',
-  getParentRoute: () => AppRegrantingRouteRoute,
+  id: '/regranting/rounds/$id',
+  path: '/regranting/rounds/$id',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppImpactEstimatesCharityIdIndexRoute =
   AppImpactEstimatesCharityIdIndexRouteImport.update({
@@ -437,7 +431,6 @@ export interface FileRoutesByFullPath {
   '/design': typeof DesignRouteWithChildren
   '/login': typeof LoginRoute
   '/ticker': typeof TickerRoute
-  '/regranting': typeof AppRegrantingRouteRouteWithChildren
   '/$': typeof AppSplatRoute
   '/avtalegiro-charges': typeof AppAvtalegiroChargesRoute
   '/avtalegiro-check': typeof AppAvtalegiroCheckRoute
@@ -576,7 +569,6 @@ export interface FileRoutesById {
   '/design': typeof DesignRouteWithChildren
   '/login': typeof LoginRoute
   '/ticker': typeof TickerRoute
-  '/_app/regranting': typeof AppRegrantingRouteRouteWithChildren
   '/_app/$': typeof AppSplatRoute
   '/_app/avtalegiro-charges': typeof AppAvtalegiroChargesRoute
   '/_app/avtalegiro-check': typeof AppAvtalegiroCheckRoute
@@ -649,7 +641,6 @@ export interface FileRouteTypes {
     | '/design'
     | '/login'
     | '/ticker'
-    | '/regranting'
     | '/$'
     | '/avtalegiro-charges'
     | '/avtalegiro-check'
@@ -787,7 +778,6 @@ export interface FileRouteTypes {
     | '/design'
     | '/login'
     | '/ticker'
-    | '/_app/regranting'
     | '/_app/$'
     | '/_app/avtalegiro-charges'
     | '/_app/avtalegiro-check'
@@ -924,13 +914,6 @@ declare module '@tanstack/react-router' {
       path: '/charges'
       fullPath: '/charges'
       preLoaderRoute: typeof AppChargesRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/regranting': {
-      id: '/_app/regranting'
-      path: '/regranting'
-      fullPath: '/regranting'
-      preLoaderRoute: typeof AppRegrantingRouteRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/reports': {
@@ -1173,45 +1156,45 @@ declare module '@tanstack/react-router' {
     }
     '/_app/regranting/': {
       id: '/_app/regranting/'
-      path: '/'
+      path: '/regranting'
       fullPath: '/regranting/'
       preLoaderRoute: typeof AppRegrantingIndexRouteImport
-      parentRoute: typeof AppRegrantingRouteRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/regranting/adjustments': {
       id: '/_app/regranting/adjustments'
-      path: '/adjustments'
+      path: '/regranting/adjustments'
       fullPath: '/regranting/adjustments'
       preLoaderRoute: typeof AppRegrantingAdjustmentsRouteImport
-      parentRoute: typeof AppRegrantingRouteRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/regranting/check': {
       id: '/_app/regranting/check'
-      path: '/check'
+      path: '/regranting/check'
       fullPath: '/regranting/check'
       preLoaderRoute: typeof AppRegrantingCheckRouteImport
-      parentRoute: typeof AppRegrantingRouteRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/regranting/onward': {
       id: '/_app/regranting/onward'
-      path: '/onward'
+      path: '/regranting/onward'
       fullPath: '/regranting/onward'
       preLoaderRoute: typeof AppRegrantingOnwardRouteImport
-      parentRoute: typeof AppRegrantingRouteRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/regranting/onward-reports': {
       id: '/_app/regranting/onward-reports'
-      path: '/onward-reports'
+      path: '/regranting/onward-reports'
       fullPath: '/regranting/onward-reports'
       preLoaderRoute: typeof AppRegrantingOnwardReportsRouteImport
-      parentRoute: typeof AppRegrantingRouteRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/regranting/settings': {
       id: '/_app/regranting/settings'
-      path: '/settings'
+      path: '/regranting/settings'
       fullPath: '/regranting/settings'
       preLoaderRoute: typeof AppRegrantingSettingsRouteImport
-      parentRoute: typeof AppRegrantingRouteRoute
+      parentRoute: typeof AppRoute
     }
     '/design/donations/$id': {
       id: '/design/donations/$id'
@@ -1278,38 +1261,38 @@ declare module '@tanstack/react-router' {
     }
     '/_app/regranting/projects/': {
       id: '/_app/regranting/projects/'
-      path: '/projects'
+      path: '/regranting/projects'
       fullPath: '/regranting/projects/'
       preLoaderRoute: typeof AppRegrantingProjectsIndexRouteImport
-      parentRoute: typeof AppRegrantingRouteRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/regranting/projects/$id': {
       id: '/_app/regranting/projects/$id'
-      path: '/projects/$id'
+      path: '/regranting/projects/$id'
       fullPath: '/regranting/projects/$id'
       preLoaderRoute: typeof AppRegrantingProjectsIdRouteImport
-      parentRoute: typeof AppRegrantingRouteRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/regranting/recipients/$organizationId': {
       id: '/_app/regranting/recipients/$organizationId'
-      path: '/recipients/$organizationId'
+      path: '/regranting/recipients/$organizationId'
       fullPath: '/regranting/recipients/$organizationId'
       preLoaderRoute: typeof AppRegrantingRecipientsOrganizationIdRouteImport
-      parentRoute: typeof AppRegrantingRouteRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/regranting/rounds/': {
       id: '/_app/regranting/rounds/'
-      path: '/rounds'
+      path: '/regranting/rounds'
       fullPath: '/regranting/rounds/'
       preLoaderRoute: typeof AppRegrantingRoundsIndexRouteImport
-      parentRoute: typeof AppRegrantingRouteRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/regranting/rounds/$id': {
       id: '/_app/regranting/rounds/$id'
-      path: '/rounds/$id'
+      path: '/regranting/rounds/$id'
       fullPath: '/regranting/rounds/$id'
       preLoaderRoute: typeof AppRegrantingRoundsIdRouteImport
-      parentRoute: typeof AppRegrantingRouteRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/impact/estimates/$charityId/': {
       id: '/_app/impact/estimates/$charityId/'
@@ -1349,40 +1332,7 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AppRegrantingRouteRouteChildren {
-  AppRegrantingAdjustmentsRoute: typeof AppRegrantingAdjustmentsRoute
-  AppRegrantingCheckRoute: typeof AppRegrantingCheckRoute
-  AppRegrantingOnwardRoute: typeof AppRegrantingOnwardRoute
-  AppRegrantingOnwardReportsRoute: typeof AppRegrantingOnwardReportsRoute
-  AppRegrantingSettingsRoute: typeof AppRegrantingSettingsRoute
-  AppRegrantingIndexRoute: typeof AppRegrantingIndexRoute
-  AppRegrantingProjectsIdRoute: typeof AppRegrantingProjectsIdRoute
-  AppRegrantingRecipientsOrganizationIdRoute: typeof AppRegrantingRecipientsOrganizationIdRoute
-  AppRegrantingRoundsIdRoute: typeof AppRegrantingRoundsIdRoute
-  AppRegrantingProjectsIndexRoute: typeof AppRegrantingProjectsIndexRoute
-  AppRegrantingRoundsIndexRoute: typeof AppRegrantingRoundsIndexRoute
-}
-
-const AppRegrantingRouteRouteChildren: AppRegrantingRouteRouteChildren = {
-  AppRegrantingAdjustmentsRoute: AppRegrantingAdjustmentsRoute,
-  AppRegrantingCheckRoute: AppRegrantingCheckRoute,
-  AppRegrantingOnwardRoute: AppRegrantingOnwardRoute,
-  AppRegrantingOnwardReportsRoute: AppRegrantingOnwardReportsRoute,
-  AppRegrantingSettingsRoute: AppRegrantingSettingsRoute,
-  AppRegrantingIndexRoute: AppRegrantingIndexRoute,
-  AppRegrantingProjectsIdRoute: AppRegrantingProjectsIdRoute,
-  AppRegrantingRecipientsOrganizationIdRoute:
-    AppRegrantingRecipientsOrganizationIdRoute,
-  AppRegrantingRoundsIdRoute: AppRegrantingRoundsIdRoute,
-  AppRegrantingProjectsIndexRoute: AppRegrantingProjectsIndexRoute,
-  AppRegrantingRoundsIndexRoute: AppRegrantingRoundsIndexRoute,
-}
-
-const AppRegrantingRouteRouteWithChildren =
-  AppRegrantingRouteRoute._addFileChildren(AppRegrantingRouteRouteChildren)
-
 interface AppRouteChildren {
-  AppRegrantingRouteRoute: typeof AppRegrantingRouteRouteWithChildren
   AppSplatRoute: typeof AppSplatRoute
   AppAvtalegiroChargesRoute: typeof AppAvtalegiroChargesRoute
   AppAvtalegiroCheckRoute: typeof AppAvtalegiroCheckRoute
@@ -1404,6 +1354,11 @@ interface AppRouteChildren {
   AppImpactExchangeRatesRoute: typeof AppImpactExchangeRatesRoute
   AppImpactSettingsRoute: typeof AppImpactSettingsRoute
   AppLogsIdRoute: typeof AppLogsIdRoute
+  AppRegrantingAdjustmentsRoute: typeof AppRegrantingAdjustmentsRoute
+  AppRegrantingCheckRoute: typeof AppRegrantingCheckRoute
+  AppRegrantingOnwardRoute: typeof AppRegrantingOnwardRoute
+  AppRegrantingOnwardReportsRoute: typeof AppRegrantingOnwardReportsRoute
+  AppRegrantingSettingsRoute: typeof AppRegrantingSettingsRoute
   AppAgreementsIndexRoute: typeof AppAgreementsIndexRoute
   AppAnalysisIndexRoute: typeof AppAnalysisIndexRoute
   AppDistributionsIndexRoute: typeof AppDistributionsIndexRoute
@@ -1413,14 +1368,20 @@ interface AppRouteChildren {
   AppImportIndexRoute: typeof AppImportIndexRoute
   AppIntentsIndexRoute: typeof AppIntentsIndexRoute
   AppLogsIndexRoute: typeof AppLogsIndexRoute
+  AppRegrantingIndexRoute: typeof AppRegrantingIndexRoute
   AppAgreementsProviderIdRoute: typeof AppAgreementsProviderIdRoute
   AppDonationsIdEditRoute: typeof AppDonationsIdEditRoute
   AppImpactGrantsNewRoute: typeof AppImpactGrantsNewRoute
   AppImportReviewIdRoute: typeof AppImportReviewIdRoute
+  AppRegrantingProjectsIdRoute: typeof AppRegrantingProjectsIdRoute
+  AppRegrantingRecipientsOrganizationIdRoute: typeof AppRegrantingRecipientsOrganizationIdRoute
+  AppRegrantingRoundsIdRoute: typeof AppRegrantingRoundsIdRoute
   AppDonationsIdIndexRoute: typeof AppDonationsIdIndexRoute
   AppImpactEstimatesIndexRoute: typeof AppImpactEstimatesIndexRoute
   AppImpactGrantsIndexRoute: typeof AppImpactGrantsIndexRoute
   AppImportReviewIndexRoute: typeof AppImportReviewIndexRoute
+  AppRegrantingProjectsIndexRoute: typeof AppRegrantingProjectsIndexRoute
+  AppRegrantingRoundsIndexRoute: typeof AppRegrantingRoundsIndexRoute
   AppImpactEstimatesCharityIdNewRoute: typeof AppImpactEstimatesCharityIdNewRoute
   AppImpactGrantsIdEditRoute: typeof AppImpactGrantsIdEditRoute
   AppImpactEstimatesCharityIdIndexRoute: typeof AppImpactEstimatesCharityIdIndexRoute
@@ -1429,7 +1390,6 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppRegrantingRouteRoute: AppRegrantingRouteRouteWithChildren,
   AppSplatRoute: AppSplatRoute,
   AppAvtalegiroChargesRoute: AppAvtalegiroChargesRoute,
   AppAvtalegiroCheckRoute: AppAvtalegiroCheckRoute,
@@ -1451,6 +1411,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppImpactExchangeRatesRoute: AppImpactExchangeRatesRoute,
   AppImpactSettingsRoute: AppImpactSettingsRoute,
   AppLogsIdRoute: AppLogsIdRoute,
+  AppRegrantingAdjustmentsRoute: AppRegrantingAdjustmentsRoute,
+  AppRegrantingCheckRoute: AppRegrantingCheckRoute,
+  AppRegrantingOnwardRoute: AppRegrantingOnwardRoute,
+  AppRegrantingOnwardReportsRoute: AppRegrantingOnwardReportsRoute,
+  AppRegrantingSettingsRoute: AppRegrantingSettingsRoute,
   AppAgreementsIndexRoute: AppAgreementsIndexRoute,
   AppAnalysisIndexRoute: AppAnalysisIndexRoute,
   AppDistributionsIndexRoute: AppDistributionsIndexRoute,
@@ -1460,14 +1425,21 @@ const AppRouteChildren: AppRouteChildren = {
   AppImportIndexRoute: AppImportIndexRoute,
   AppIntentsIndexRoute: AppIntentsIndexRoute,
   AppLogsIndexRoute: AppLogsIndexRoute,
+  AppRegrantingIndexRoute: AppRegrantingIndexRoute,
   AppAgreementsProviderIdRoute: AppAgreementsProviderIdRoute,
   AppDonationsIdEditRoute: AppDonationsIdEditRoute,
   AppImpactGrantsNewRoute: AppImpactGrantsNewRoute,
   AppImportReviewIdRoute: AppImportReviewIdRoute,
+  AppRegrantingProjectsIdRoute: AppRegrantingProjectsIdRoute,
+  AppRegrantingRecipientsOrganizationIdRoute:
+    AppRegrantingRecipientsOrganizationIdRoute,
+  AppRegrantingRoundsIdRoute: AppRegrantingRoundsIdRoute,
   AppDonationsIdIndexRoute: AppDonationsIdIndexRoute,
   AppImpactEstimatesIndexRoute: AppImpactEstimatesIndexRoute,
   AppImpactGrantsIndexRoute: AppImpactGrantsIndexRoute,
   AppImportReviewIndexRoute: AppImportReviewIndexRoute,
+  AppRegrantingProjectsIndexRoute: AppRegrantingProjectsIndexRoute,
+  AppRegrantingRoundsIndexRoute: AppRegrantingRoundsIndexRoute,
   AppImpactEstimatesCharityIdNewRoute: AppImpactEstimatesCharityIdNewRoute,
   AppImpactGrantsIdEditRoute: AppImpactGrantsIdEditRoute,
   AppImpactEstimatesCharityIdIndexRoute: AppImpactEstimatesCharityIdIndexRoute,
