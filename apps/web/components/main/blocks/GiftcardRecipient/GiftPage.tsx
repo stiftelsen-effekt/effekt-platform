@@ -245,9 +245,13 @@ const Gift: React.FC<{
   return (
     <>
       <section className={`${styles.slide} ${styles.hero}`} data-opened={opened}>
-        <p className={`${styles.lead} ${styles.heroTo}`}>Til {gift.recipientName}</p>
+        <p className={`${styles.lead} ${styles.heroTo}`} data-cy="gift-to">
+          Til {gift.recipientName}
+        </p>
         <h1 className={`${styles.display} ${styles.heroTitle}`}>Du har fått en gave</h1>
-        <p className={`${styles.lead} ${styles.heroFrom}`}>Fra {gift.senderName}</p>
+        <p className={`${styles.lead} ${styles.heroFrom}`} data-cy="gift-from">
+          Fra {gift.senderName}
+        </p>
 
         <button
           type="button"
@@ -279,10 +283,10 @@ const Gift: React.FC<{
             <Link href="/" aria-label="Gi Effektivt" className={styles.slideLogo}>
               <SiteLogo image={siteLogo} />
             </Link>
-            <div className={styles.card}>
+            <div className={styles.card} data-cy="gift-card">
               <span className="detailheader">{formatGivenAt(gift.givenAt)}</span>
               <p className={styles.cardTo}>Kjære {gift.recipientName},</p>
-              <p className={styles.cardMessage}>
+              <p className={styles.cardMessage} data-cy="gift-message">
                 {gift.message ||
                   "Jeg har gitt en gave til både deg og noen av dem som trenger det mest."}
               </p>

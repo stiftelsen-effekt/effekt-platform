@@ -29,6 +29,11 @@ const TRPC_URLS = {
   "widget.submitReferral": /\/trpc\/widget\.submitReferral(?:\?|$)/,
   "widget.draftVippsAgreement": /\/trpc\/widget\.draftVippsAgreement(?:\?|$)/,
   "widget.draftAvtaleGiro": /\/trpc\/widget\.draftAvtaleGiro(?:\?|$)/,
+  // The gift card widget (httpLink, never batched)
+  "giftcard.products": /\/trpc\/giftcard\.products(?:\?|$)/,
+  "giftcard.register": /\/trpc\/giftcard\.register(?:\?|$)/,
+  "giftcard.registerBankPending": /\/trpc\/giftcard\.registerBankPending(?:\?|$)/,
+  "giftcard.status": /\/trpc\/giftcard\.status(?:\?|$)/,
   // Public site reads (httpLink, never batched)
   "site.resultsHeadline": /\/trpc\/site\.resultsHeadline(?:\?|$)/,
   "site.fundraiser": /\/trpc\/site\.fundraiser(?:\?|$)/,

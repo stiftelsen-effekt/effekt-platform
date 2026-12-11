@@ -350,7 +350,7 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
         }
       >
         {product === null && step !== "bank" && (
-          <p className={styles.error} role="alert">
+          <p className={styles.error} role="alert" data-cy="giftcard-unavailable">
             Dette gavekortet er ikke tilgjengelig akkurat nå.
           </p>
         )}
@@ -395,6 +395,9 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
         {step === "amount" && product && (
           <form
             className={styles.step}
+            // The widget's own checks (validateStep, submit) say what is wrong in Norwegian next to
+            // the field; the browser's would stop the submit with its own bubble first
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
               next();
@@ -433,7 +436,12 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
               />
             </label>
             {errors.units && (
-              <p className={styles.error} id={`${uid}-units`} role="alert">
+              <p
+                className={styles.error}
+                id={`${uid}-units`}
+                role="alert"
+                data-cy="giftcard-error-units"
+              >
                 {errors.units}
               </p>
             )}
@@ -450,6 +458,7 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
         {step === "message" && (
           <form
             className={styles.step}
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
               next();
@@ -472,7 +481,12 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
               data-cy="giftcard-recipient-name"
             />
             {errors.recipientName && (
-              <p className={styles.error} id={`${uid}-recipientName`} role="alert">
+              <p
+                className={styles.error}
+                id={`${uid}-recipientName`}
+                role="alert"
+                data-cy="giftcard-error-recipientName"
+              >
                 {errors.recipientName}
               </p>
             )}
@@ -497,7 +511,12 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
               </div>
             </div>
             {errors.message && (
-              <p className={styles.error} id={`${uid}-message`} role="alert">
+              <p
+                className={styles.error}
+                id={`${uid}-message`}
+                role="alert"
+                data-cy="giftcard-error-message"
+              >
                 {errors.message}
               </p>
             )}
@@ -514,7 +533,12 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
               data-cy="giftcard-sender-name"
             />
             {errors.senderName && (
-              <p className={styles.error} id={`${uid}-senderName`} role="alert">
+              <p
+                className={styles.error}
+                id={`${uid}-senderName`}
+                role="alert"
+                data-cy="giftcard-error-senderName"
+              >
                 {errors.senderName}
               </p>
             )}
@@ -527,6 +551,7 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
         {step === "delivery" && (
           <form
             className={styles.step}
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
               next();
@@ -550,7 +575,12 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
               <p className={styles.help}>{page.delivery_step.phone_help}</p>
             )}
             {errors.recipientPhone && (
-              <p className={styles.error} id={`${uid}-recipientPhone`} role="alert">
+              <p
+                className={styles.error}
+                id={`${uid}-recipientPhone`}
+                role="alert"
+                data-cy="giftcard-error-recipientPhone"
+              >
                 {errors.recipientPhone}
               </p>
             )}
@@ -573,7 +603,12 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
               dataCy="giftcard-time"
             />
             {errors.sendAt && (
-              <p className={styles.error} id={`${uid}-sendAt`} role="alert">
+              <p
+                className={styles.error}
+                id={`${uid}-sendAt`}
+                role="alert"
+                data-cy="giftcard-error-sendAt"
+              >
                 {errors.sendAt}
               </p>
             )}
@@ -586,13 +621,14 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
         {step === "summary" && product && (
           <form
             className={styles.step}
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
               submit();
             }}
             data-cy="giftcard-step-summary"
           >
-            <dl className={styles.summary}>
+            <dl className={styles.summary} data-cy="giftcard-summary">
               <div>
                 <dt>{page.summary_step?.units_label || page.title}</dt>
                 <dd>{form.units}</dd>
@@ -663,7 +699,12 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
                   data-cy="giftcard-ssn"
                 />
                 {errors.ssn && (
-                  <p className={styles.error} id={`${uid}-ssn`} role="alert">
+                  <p
+                    className={styles.error}
+                    id={`${uid}-ssn`}
+                    role="alert"
+                    data-cy="giftcard-error-ssn"
+                  >
                     {errors.ssn}
                   </p>
                 )}
@@ -698,7 +739,12 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
               data-cy="giftcard-email"
             />
             {errors.email && (
-              <p className={styles.error} id={`${uid}-email`} role="alert">
+              <p
+                className={styles.error}
+                id={`${uid}-email`}
+                role="alert"
+                data-cy="giftcard-error-email"
+              >
                 {errors.email}
               </p>
             )}
@@ -764,7 +810,9 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
             <dl className={styles.summary} data-cy="giftcard-bank-details">
               <div>
                 <dt>{label(pay?.bank_account_details?.account_number_prefix, "Kontonr.")}</dt>
-                <dd>{pay?.bank_account_details?.account_number}</dd>
+                <dd data-cy="giftcard-account-number">
+                  {pay?.bank_account_details?.account_number}
+                </dd>
               </div>
               <div>
                 <dt>{label(pay?.bank_account_details?.kid_prefix, "KID")}</dt>
@@ -772,7 +820,7 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
               </div>
               <div>
                 <dt>Beløp</dt>
-                <dd>{formatKroner(registration.amount)}</dd>
+                <dd data-cy="giftcard-bank-amount">{formatKroner(registration.amount)}</dd>
               </div>
             </dl>
             {pay?.bank_account_details?.transfer_delay_text && (
@@ -842,7 +890,7 @@ const PrivacyPolicy: React.FC<{
           </EffektCheckbox>
         </div>
         {error && (
-          <p className={styles.error} role="alert">
+          <p className={styles.error} role="alert" data-cy="giftcard-error-privacy">
             {error}
           </p>
         )}
@@ -850,7 +898,7 @@ const PrivacyPolicy: React.FC<{
     );
   }
   return (
-    <p className={styles.privacy}>
+    <p className={styles.privacy} data-cy="giftcard-privacy-text">
       {text}
       {link}
     </p>

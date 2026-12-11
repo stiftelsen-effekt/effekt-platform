@@ -1,0 +1,42 @@
+[
+  {
+    "slug": "malaria",
+    "name": "Myggnett og malariamedisin (e2e)",
+    "organizationId": 1,
+    "unitPrice": 55,
+    "unitSingular": "barn",
+    "unitPlural": "barn",
+    "minUnits": 2,
+    "maxUnits": 400
+  },
+  {
+    "slug": "myggnett",
+    "name": "Myggnett (e2e)",
+    "organizationId": 2,
+    "unitPrice": 45,
+    "unitSingular": "myggnett",
+    "unitPlural": "myggnett",
+    "minUnits": 1,
+    "maxUnits": 1000
+  },
+  {
+    "slug": "vaksine",
+    "name": "Vaksiner (e2e)",
+    "organizationId": 3,
+    "unitPrice": 95,
+    "unitSingular": "barn",
+    "unitPlural": "barn",
+    "minUnits": 1,
+    "maxUnits": 1000
+  },
+  {
+    "slug": "a-vitamin",
+    "name": "A-vitamin (e2e)",
+    "organizationId": 4,
+    "unitPrice": 12.5,
+    "unitSingular": "barn",
+    "unitPlural": "barn",
+    "minUnits": 1,
+    "maxUnits": 1000
+  }
+]

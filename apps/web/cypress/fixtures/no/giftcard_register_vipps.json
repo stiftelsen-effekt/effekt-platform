@@ -1,0 +1,7 @@
+{
+  "KID": "88854321",
+  "amount": 275,
+  "registrationToken": "e2e-registration-token-vipps",
+  "paymentProviderUrl": "https://vipps.e2e.invalid/checkout/e2e-giftcard?token=e2e",
+  "code": "pqrstvwxzb"
+}
