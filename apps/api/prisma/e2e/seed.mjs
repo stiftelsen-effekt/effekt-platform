@@ -18,6 +18,8 @@ import {
   AMF,
   DONOR_ID,
   DRIFT,
+  GIFTCARD_DONOR_ID,
+  GIFTCARDS,
   HKI,
   KIDS,
   NI,
@@ -191,11 +193,64 @@ export async function seedE2E(conn) {
     }
 
     await seedImpact(conn);
+    await seedGiftcards(conn);
 
     await conn.commit();
   } catch (e) {
     await conn.rollback();
     throw e;
+  }
+}
+
+/**
+ * The gift card donor (GIFTCARD_DONOR_ID) and its gift cards that the recipient page must not
+ * show (data.mjs GIFTCARDS): a cancelled one and an expired one. Each on its own KID, 100 % to
+ * the malaria product's organization, as giftcard.register makes them. Synthetic names only.
+ */
+async function seedGiftcards(conn) {
+  // Giftcards and the distributions' rows go with the KIDs (ON DELETE CASCADE)
+  for (const [sql] of CLEANUP) await conn.query(sql, [GIFTCARD_DONOR_ID]);
+  await conn.query(
+    `INSERT INTO Donors (ID, email, full_name, date_registered, newsletter)
+     VALUES (?, 'e2e-giftcards@example.invalid', 'E2E Gavegiver', '2020-12-01 10:00:00', 0)`,
+    [GIFTCARD_DONOR_ID],
+  );
+  const [[product]] = await conn.query(
+    `SELECT p.ID, p.Organization_ID, o.cause_area_ID
+       FROM Giftcard_products p JOIN Organizations o ON o.ID = p.Organization_ID
+      WHERE p.Slug = 'malaria'`,
+  );
+  if (!product) throw new Error("No malaria gift card product (prisma/devdata/store.ts)");
+
+  const giftcards = [
+    [GIFTCARDS.cancelled, "cancelled", "2026-01-15 12:00:00", "E2E Avlyst", "E2E Avsender"],
+    [GIFTCARDS.expired, "pending", GIFTCARDS.expired.created, "E2E Utløpt", "E2E Avsender"],
+  ];
+  for (const [{ KID, code }, status, created, recipient, sender] of giftcards) {
+    await conn.query(
+      `INSERT INTO Distributions (KID, Donor_ID, Tax_unit_ID, inserted, last_updated)
+       VALUES (?, ?, NULL, ?, ?)`,
+      [KID, GIFTCARD_DONOR_ID, created, created],
+    );
+    const [res] = await conn.query(
+      `INSERT INTO Distribution_cause_areas
+         (Distribution_KID, Cause_area_ID, Percentage_share, Standard_split)
+       VALUES (?, ?, 100, 0)`,
+      [KID, product.cause_area_ID],
+    );
+    await conn.query(
+      `INSERT INTO Distribution_cause_area_organizations
+         (Distribution_cause_area_ID, Organization_ID, Percentage_share)
+       VALUES (?, ?, 100)`,
+      [res.insertId, product.Organization_ID],
+    );
+    await conn.query(
+      `INSERT INTO Giftcards
+         (KID, Code, Product_ID, Units, Amount, Delivery, Recipient_name, Sender_name, Message,
+          Status, Created, Last_updated)
+       VALUES (?, ?, ?, 2, 200, 'pdf', ?, ?, 'E2E hilsen', ?, ?, ?)`,
+      [KID, code, product.ID, recipient, sender, status, created, created],
+    );
   }
 }
 

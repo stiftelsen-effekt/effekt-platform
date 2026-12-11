@@ -38,7 +38,8 @@ from `pnpm dev:env:up`, so both stacks can run at once.
 - `migrate`: migrations and the generated dev data, with `SEED_NOW` fixed.
 - `seed-e2e`: `apps/api/prisma/e2e/seed.mjs`, a deterministic donor (id 900001) with Vipps (2 active,
   1 stopped) and AvtaleGiro (2) agreements, donations from 2022–2025 and two tax
-  units (the bank transfers go to the second). It also creates a small `EffektAnalysisDB` with
+  units (the bank transfers go to the second), and a second donor (900002) with a cancelled and
+  an expired gift card on fixed codes, for the gift card spec's 404s. It also creates a small `EffektAnalysisDB` with
   fixed results figures (`RESULTS`) for the results teaser and the `site.*` results procedures.
   Ids, KIDs and figures live in `apps/api/prisma/e2e/data.mjs`, which specs import. The Cypress task `resetE2EData` re-runs the seed (~0.2 s), and specs call
   it in `beforeEach`.

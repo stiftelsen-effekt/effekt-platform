@@ -6,8 +6,8 @@
 export const DONOR_ID = 900001;
 
 /** KID = 6 digit donor id + 8 digits + Luhn check digit, like real KIDs (see prisma/devdata) */
-const kid = (n) => {
-  const partial = String(DONOR_ID).padStart(6, "0") + String(n).padStart(8, "0");
+const kid = (n, donorId = DONOR_ID) => {
+  const partial = String(donorId).padStart(6, "0") + String(n).padStart(8, "0");
   return partial + luhnCheckDigit(partial);
 };
 
@@ -33,6 +33,20 @@ export const KIDS = {
   autogiro: kid(6),
   bank: kid(7),
 };
+
+/**
+ * Gift cards (giftcards.js) that the recipient page and certificate must not show, on a donor of
+ * their own so the e2e donor's Min Side data stays as it is. Codes are 10 consonants as the API
+ * makes them (custom_modules/giftcards/text.ts). Product: the dev data's "malaria".
+ */
+export const GIFTCARD_DONOR_ID = 900002;
+export const GIFTCARDS = {
+  cancelled: { KID: kid(1, GIFTCARD_DONOR_ID), code: "cnkdcnkdcn" },
+  /** Bought (PDF) long before the recipient page's 400 days */
+  expired: { KID: kid(2, GIFTCARD_DONOR_ID), code: "xprdxprdxp", created: "2020-12-01 12:00:00" },
+};
+/** A well-formed code no gift card has */
+export const UNKNOWN_GIFTCARD_CODE = "nnknwnnknw";
 
 /** The donor's tax units. KIDS.bank belongs to the second one, every other KID to the first. */
 export const TAX_UNITS = {
