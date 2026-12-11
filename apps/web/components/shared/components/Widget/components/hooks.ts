@@ -231,7 +231,9 @@ export const useQueryParamsPrefill = ({
         dispatch(
           setRecurring(isTruthy ? RecurringDonation.RECURRING : RecurringDonation.NON_RECURRING),
         );
-        setWidgetContext({ ...widgetContext, open: true });
+        // Functional update: ?distribution= may have set the context just above in this same
+        // effect, and spreading this render's widgetContext would throw that prefill away.
+        setWidgetContext((context) => ({ ...context, open: true }));
         hasAppliedQueryParams.current = true;
       }
     }
