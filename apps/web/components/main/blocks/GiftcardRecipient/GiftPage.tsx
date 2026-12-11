@@ -646,6 +646,8 @@ const ColumnChart: React.FC<{ chart: ChartData; start: boolean }> = ({ chart, st
   const callouts = (chart.callouts ?? []).filter((c) => c.value);
   const ticks = chart.axis ? axisTicks(max) : [];
   const calloutsStart = useDelayed(start, barsDone);
+  // Many labelled columns (the twelve months): one letter each on a narrow screen
+  const denseLabels = bars.filter((b) => (b.label ?? "").length > 1).length >= 8;
   return (
     <figure
       className={`${styles.barChart} ${callouts.length ? styles.withCallouts : ""}`}
@@ -700,7 +702,15 @@ const ColumnChart: React.FC<{ chart: ChartData; start: boolean }> = ({ chart, st
                   />
                 </div>
               </div>
-              <span className={styles.barLabel}>{bar.label}</span>
+              <span className={styles.barLabel} data-dense={denseLabels || undefined}>
+                <span className={styles.barLabelLong}>{bar.label}</span>
+                {/* "J F M A …" on a narrow screen, where twelve month names run together */}
+                {denseLabels && (
+                  <span className={styles.barLabelShort} aria-hidden>
+                    {bar.label?.slice(0, 1)}
+                  </span>
+                )}
+              </span>
             </div>
           ))}
         </div>

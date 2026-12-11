@@ -814,16 +814,20 @@ const PrivacyPolicy: React.FC<{
   const text =
     url && !title ? (
       <Link href={url} target="_blank">
-        {`${policy.text} ↗`}
+        {`${policy.text}\u00a0↗`}
       </Link>
     ) : (
       policy.text
     );
+  // The space before the link outside it (not underlined), and the arrow kept with its word
   const link =
     url && title ? (
-      <Link href={url} target="_blank">
-        {` ${title} ↗`}
-      </Link>
+      <>
+        {" "}
+        <Link href={url} target="_blank">
+          {`${title}\u00a0↗`}
+        </Link>
+      </>
     ) : null;
 
   if (policy.require_checkbox) {

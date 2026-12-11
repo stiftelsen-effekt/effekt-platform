@@ -40,16 +40,20 @@
 
 .nav {
   display: grid;
-  grid-template-columns: 2rem 1fr 2rem;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
   align-items: center;
   margin: 1.5rem 0 1.25rem;
 }
 
+// The arrow where it was, in a 44px tap area that reaches right of it
 .back {
   transition: opacity 0.3s ease;
   background: none;
   border: none;
   padding: 0;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  text-align: left;
   font-size: 1.75rem;
   line-height: 1;
   cursor: pointer;
@@ -253,12 +257,20 @@
   dd {
     text-align: right;
   }
+
+  // A long name (without spaces) in a value wraps inside its column
+  dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 }
 
 .summarytext {
   margin: 0.5rem 0 0;
   line-height: 1.5;
   white-space: pre-line;
+  // A long name without spaces breaks rather than running out of the widget
+  overflow-wrap: anywhere;
 }
 
 .divider {
@@ -286,6 +298,13 @@
 
 .methods {
   margin: 0.5rem 0;
+
+  // "Gi med Vipps" / "Gi med bank" each on one line: on a narrow phone the second option moves
+  // below the first rather than both breaking in two
+  :global(label),
+  :global(span) {
+    white-space: nowrap;
+  }
 }
 
 // Room between the product's price above and the payment details

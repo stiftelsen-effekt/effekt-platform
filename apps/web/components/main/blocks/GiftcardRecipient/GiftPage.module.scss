@@ -868,6 +868,29 @@ $wide: 1100px; // two columns from here
   white-space: nowrap;
 }
 
+.barLabelShort {
+  display: none;
+}
+
+// Twelve month names run together below ~600px: show "J F M …", and keep the names for screen
+// readers
+@media (max-width: 600px) {
+  .barLabel[data-dense] {
+    .barLabelLong {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .barLabelShort {
+      display: inline;
+    }
+  }
+}
+
 .legend {
   display: flex;
   flex-direction: column;
