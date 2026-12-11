@@ -10,7 +10,10 @@ import { isValidNorwegianOrgNr } from "./donorService";
 import { isValidPersonnummer } from "./ku65/ku65_lib";
 import { createRegistrationToken } from "./registrationToken";
 
-const vipps = require("./vipps");
+// Loaded on use, not at import: vipps -> mail -> giftcards/service -> this module is a cycle, and
+// vipps replaces module.exports at the end, so a top-level require here could keep the empty
+// object it got mid-cycle (vipps.initiateOrder is not a function, every Vipps donation failing)
+const vipps = () => require("./vipps");
 
 export type PendingDonationRegistered = {
   KID: string | null;
@@ -240,11 +243,11 @@ export async function registerPendingDonation(
   switch (donationObject.method) {
     case methods.VIPPS: {
       if (recurring == false) {
-        const res = await vipps.initiateOrder(donationObject.KID, donationObject.amount);
+        const res = await vipps().initiateOrder(donationObject.KID, donationObject.amount);
         paymentProviderUrl = res.externalPaymentUrl;
 
         //Start polling for updates (move this to inside initiateOrder?)
-        vipps.pollOrder(res.orderId);
+        vipps().pollOrder(res.orderId);
       }
       break;
     }
