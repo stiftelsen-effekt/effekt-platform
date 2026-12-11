@@ -54,7 +54,7 @@
     "luxon": "catalog:",
     "mailersend": "^3.9.0",
     "morgan": "^1.12.1",
-    "mysql2": "^3.24.6",
+    "mysql2": "^3.26.1",
     "norwegian-workdays": "catalog:",
     "prisma": "^7.10.1",
     "sqlstring": "^2.3.1",
