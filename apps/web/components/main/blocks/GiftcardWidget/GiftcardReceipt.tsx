@@ -6,7 +6,7 @@ import {
   publicTrpcFor,
   type RouterOutputs,
 } from "../../../../lib/trpc/client";
-import { giftCertificateHref, giftcardCertificateHref } from "../../../../util/giftcardPaths";
+import { giftCertificateHref } from "../../../../util/giftcardPaths";
 import { fillGiftcardText, formatKroner, formatOsloDateTime } from "./giftcardForm";
 import { giftcardSessionKey, type GiftcardReceiptDocument, type GiftcardSession } from "./types";
 import styles from "./GiftcardWidget.module.scss";
@@ -24,7 +24,6 @@ export const GiftcardPurchaseDetails: React.FC<{
 }> = ({ product, status, showCertificateLink = true }) => {
   const texts = product?.thank_you;
   const summary = product?.summary_step;
-  const slug = product?.slug?.current;
   const sendAt = status.sendAt ? formatOsloDateTime(status.sendAt) : "";
 
   // A PDF gift card is ready before the payment arrives; an SMS still waits for it
@@ -59,18 +58,21 @@ export const GiftcardPurchaseDetails: React.FC<{
         )}
       </dl>
       {body && <p data-cy="giftcard-receipt-text">{body}</p>}
-      {showCertificateLink && slug && product?.has_certificate && status.delivery === "pdf" && (
-        <p>
-          <a
-            // Filled in for this gift card once it is paid, else the blank one to fill in by hand
-            href={status.code ? giftCertificateHref(status.code) : giftcardCertificateHref(slug)}
-            className={styles.link}
-            data-cy="giftcard-certificate-link"
-          >
-            {texts?.certificate_link_text || "Last ned gavebeviset"} ↓
-          </a>
-        </p>
-      )}
+      {showCertificateLink &&
+        status.code &&
+        product?.has_certificate &&
+        status.delivery === "pdf" && (
+          <p>
+            <a
+              // Filled in for this gift card; a cancelled one has no code and no certificate
+              href={giftCertificateHref(status.code)}
+              className={styles.link}
+              data-cy="giftcard-certificate-link"
+            >
+              {texts?.certificate_link_text || "Last ned gavebeviset"} ↓
+            </a>
+          </p>
+        )}
     </div>
   );
 };

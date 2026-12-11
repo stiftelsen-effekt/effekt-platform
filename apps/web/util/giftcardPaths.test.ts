@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { giftcardCertificateHref, parseGiftcardCertificatePath } from "./giftcardPaths";
+import { giftCertificateHref, isGiftCode } from "./giftcardPaths";
 
-describe("parseGiftcardCertificatePath", () => {
-  it("finds the product slug of a certificate path", () => {
-    expect(parseGiftcardCertificatePath(["gavekort", "malaria", "gavebevis"])).toBe("malaria");
+describe("gift card paths", () => {
+  it("links a gift card's filled-in certificate", () => {
+    expect(giftCertificateHref("kxbmtrwpzd")).toBe("/api/gavebevis/kxbmtrwpzd");
   });
-  it("leaves other paths alone", () => {
-    expect(parseGiftcardCertificatePath(["gavekort"])).toBeNull();
-    expect(parseGiftcardCertificatePath(["gavekort", "takk"])).toBeNull();
-    expect(parseGiftcardCertificatePath(["gavekort", "malaria", "noe"])).toBeNull();
-    expect(parseGiftcardCertificatePath(["om", "malaria", "gavebevis"])).toBeNull();
-    expect(parseGiftcardCertificatePath(["gavekort", "Ma laria", "gavebevis"])).toBeNull();
-  });
-  it("builds the link", () => {
-    expect(giftcardCertificateHref("malaria")).toBe("/gavekort/malaria/gavebevis");
+
+  it("accepts only codes the API makes", () => {
+    expect(isGiftCode("kxbmtrwpzd")).toBe(true);
+    expect(isGiftCode("kxbmtrwpz")).toBe(false);
+    expect(isGiftCode("Kxbmtrwpzd")).toBe(false);
+    expect(isGiftCode("kxbmtrwpza")).toBe(false);
   });
 });

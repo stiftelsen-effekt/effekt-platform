@@ -83,11 +83,7 @@ export const giftcardsRouter = router({
     const row = await DAO.giftcards.getAdminByID(input.id);
     if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "No such gift card" });
     const product = await DAO.giftcards.getProductBySlug(row.productSlug);
-    const link = row.code
-      ? giftcardLink(config.frontend_url, row.code)
-      : product
-        ? certificateUrl(product)
-        : null;
+    const link = row.code ? giftcardLink(config.frontend_url, row.code) : null;
     const smsText =
       row.delivery === "sms" && product && link
         ? renderGiftcardSms(product.smsTemplate, {
@@ -113,10 +109,7 @@ export const giftcardsRouter = router({
             : `https://${link}`
           : null,
       /** The certificate filled in for this gift card, on the same terms as the recipient's page */
-      certificateUrl:
-        row.code && product && row.status !== "cancelled"
-          ? certificateUrl(product, row.code)
-          : null,
+      certificateUrl: row.code && row.status !== "cancelled" ? certificateUrl(row.code) : null,
       donations: donations.map((d) => ({
         id: d.id,
         sum: String(d.sum),

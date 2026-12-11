@@ -1,4 +1,4 @@
-import { PDFDocument, PDFRef, PDFString, PDFTextField, type PDFFont } from "pdf-lib";
+import { PDFDocument, PDFName, PDFRef, PDFString, PDFTextField, rgb, type PDFFont } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import QRCode from "qrcode";
 
@@ -7,7 +7,10 @@ import QRCode from "qrcode";
  * the gift card. The templates have these text fields (a PDF without them is served unchanged, as
  * the blank self-fill certificate):
  *
- * - `antall`: the number of units, locked (it is what was paid for)
+ * - `antall`: the number of units, locked (it is what was paid for), on the blank line
+ * - `antall_linje` (optional, hidden): the whole line with the blank. Its tooltip (TU) is JSON
+ *   `{ before, after, x, baseline, size }`; when present, the line is set again as running text
+ *   with the number in it ("Med denne gaven blir 5 barn …"), without the blank's underline
  * - `mottaker`, `hilsen`, `avsender`: the recipient, greeting and giver, left editable so the
  *   buyer can change them before printing
  * - `lenke`: the recipient's page (gieffektivt.no/gave/<code>), locked and clickable
@@ -15,6 +18,7 @@ import QRCode from "qrcode";
  */
 export const CERTIFICATE_FIELDS = {
   units: "antall",
+  unitsLine: "antall_linje",
   recipient: "mottaker",
   message: "hilsen",
   sender: "avsender",
@@ -80,7 +84,8 @@ export async function fillGiftCertificate(
   // The number, link and QR code are fixed: drawn into the page in place of their fields. The
   // names and greeting stay fields the buyer can still edit.
   const url = `https://${gift.link.replace(/^https?:\/\//, "")}`;
-  drawInPlace(pdf, CERTIFICATE_FIELDS.units, String(gift.units), font, "center");
+  if (!setUnitsLine(pdf, gift.units, font))
+    drawInPlace(pdf, CERTIFICATE_FIELDS.units, String(gift.units), font, "center");
   drawInPlace(pdf, CERTIFICATE_FIELDS.link, gift.link, font, "left", url);
   const qrField = textField(pdf, CERTIFICATE_FIELDS.qr);
   if (qrField) {
@@ -110,6 +115,37 @@ function removeDanglingAnnotations(pdf: PDFDocument) {
 }
 
 type Box = { x: number; y: number; width: number; height: number };
+
+/**
+ * Sets the line with the number blank again as running text with the number in it, over a white
+ * box that hides the printed line and its underline. False if the template has no such line.
+ */
+function setUnitsLine(pdf: PDFDocument, units: number, font: PDFFont): boolean {
+  const field = textField(pdf, CERTIFICATE_FIELDS.unitsLine);
+  const tooltip = field?.acroField.dict.lookupMaybe(PDFName.of("TU"), PDFString)?.decodeText();
+  if (!field || !tooltip) return false;
+  let line: { before: string; after: string; x: number; baseline: number; size: number };
+  try {
+    line = JSON.parse(tooltip);
+  } catch {
+    return false;
+  }
+  for (const { page, box } of widgetsOf(pdf, field)) {
+    page.drawRectangle({ ...box, color: rgb(1, 1, 1) });
+    page.drawText(`${line.before} ${units} ${line.after}`, {
+      x: line.x,
+      y: line.baseline,
+      size: line.size,
+      font,
+      color: rgb(0, 0, 0),
+    });
+  }
+  const form = pdf.getForm();
+  form.removeField(field);
+  const blank = textField(pdf, CERTIFICATE_FIELDS.units);
+  if (blank) form.removeField(blank);
+  return true;
+}
 
 /**
  * The largest size up to `max` (in half points, down to 7) at which `text`, wrapped at word

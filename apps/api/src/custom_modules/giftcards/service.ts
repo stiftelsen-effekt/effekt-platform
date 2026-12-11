@@ -150,14 +150,9 @@ export async function registerGiftcard(
 export const formatOsloDateTime = (date: Date) =>
   DateTime.fromJSDate(date).setZone(OSLO_ZONE).toFormat("dd.LL.yyyy 'kl.' HH:mm");
 
-/**
- * The gift certificate PDF on the website (apps/web): filled in for this gift card when it has a
- * recipient code (/api/gavebevis/<code>), else the product's blank self-fill one
- */
-export const certificateUrl = (product: GiftcardProduct, code?: string | null) => {
-  const base = config.frontend_url || "https://gieffektivt.no";
-  return code ? `${base}/api/gavebevis/${code}` : `${base}/gavekort/${product.slug}/gavebevis`;
-};
+/** The gift card's certificate PDF on the website, filled in for it (apps/web /api/gavebevis) */
+export const certificateUrl = (code: string) =>
+  `${config.frontend_url || "https://gieffektivt.no"}/api/gavebevis/${code}`;
 
 type ReceiptDonation = {
   id: number;
@@ -223,7 +218,7 @@ export function giftcardReceiptPersonalization(
     isSms: giftcard.delivery === "sms",
     isPdf: giftcard.delivery === "pdf",
     sendAt: giftcard.sendAt ? formatOsloDateTime(giftcard.sendAt) : null,
-    certificateUrl: certificateUrl(product, giftcard.code),
+    certificateUrl: giftcard.code ? certificateUrl(giftcard.code) : null,
   };
 }
 
@@ -278,7 +273,8 @@ export async function sendDueGiftcardSms(
     const giftcard = (await DAO.giftcards.getByID(id))!;
     const product = await DAO.giftcards.getProductByID(giftcard.productId);
     try {
-      if (!product || !giftcard.recipientPhone) throw new Error("Missing product or phone");
+      if (!product || !giftcard.recipientPhone || !giftcard.code)
+        throw new Error("Missing product, phone or recipient code");
       const text = renderGiftcardSms(product.smsTemplate, {
         recipientName: giftcard.recipientName,
         senderName: giftcard.senderName,
@@ -286,9 +282,7 @@ export async function sendDueGiftcardSms(
         units: giftcard.units,
         unitSingular: product.unitSingular,
         unitPlural: product.unitPlural,
-        link: giftcard.code
-          ? giftcardLink(config.frontend_url, giftcard.code)
-          : certificateUrl(product),
+        link: giftcardLink(config.frontend_url, giftcard.code),
       });
       const { id: providerId } = await provider!.send(
         giftcard.recipientPhone,
@@ -342,7 +336,7 @@ async function sendSmsSentEmail(giftcard: Giftcard, product: GiftcardProduct) {
       units: giftcard.units,
       unit: giftcard.units === 1 ? product.unitSingular : product.unitPlural,
       productName: product.name,
-      certificateUrl: certificateUrl(product, giftcard.code),
+      certificateUrl: giftcard.code ? certificateUrl(giftcard.code) : null,
     },
   });
   if (result !== false && result.statusCode === 202) {

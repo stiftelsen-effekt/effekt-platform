@@ -8,16 +8,10 @@ const fetchCertificate = groq`
 `;
 
 /**
- * The self-fill certificate PDF of the gift card product with this slug (Giftcard_products.Slug
- * in the API), as a download link, or null. /gavekort/<slug>/gavebevis redirects there; the API's
- * receipt e-mails link to that path.
+ * The certificate PDF of the gift card product with this slug (Giftcard_products.Slug in the
+ * API) on Sanity's CDN: the template each gift card's certificate is filled in from
+ * (pages/api/gavebevis/[code])
  */
-export const getGiftcardCertificateUrl = async (slug: string): Promise<string | null> => {
-  const url = await getGiftcardCertificateTemplateUrl(slug);
-  return url ? `${url}?dl=gavebevis-${encodeURIComponent(slug)}.pdf` : null;
-};
-
-/** The PDF itself on Sanity's CDN, the template the personal certificate is filled in from */
 export const getGiftcardCertificateTemplateUrl = async (slug: string): Promise<string | null> => {
   const data = await getClient().fetch<{ url?: string | null } | null>(fetchCertificate, { slug });
   return data?.url ?? null;

@@ -392,9 +392,8 @@ describe("getGiftForRecipient", () => {
 describe("gift certificate links", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("links the filled-in certificate when the gift card has a code, else the blank one", () => {
-    expect(certificateUrl(product, "kxbmtrwpzd")).toMatch(/\/api\/gavebevis\/kxbmtrwpzd$/);
-    expect(certificateUrl(product, null)).toMatch(/\/gavekort\/malaria\/gavebevis$/);
+  it("links the gift card's own filled-in certificate", () => {
+    expect(certificateUrl("kxbmtrwpzd")).toMatch(/\/api\/gavebevis\/kxbmtrwpzd$/);
   });
 
   it("gives the buyer's thank-you page the code, also before the payment arrives", async () => {
