@@ -8,6 +8,7 @@ import { fillGiftCertificate } from "../../../lib/giftcardCertificatePdf";
 import { getGiftcardCertificateTemplateUrl } from "../../giftcardCertificate";
 import { GIFT_PATH, isGiftCode } from "../../../util/giftcardPaths";
 import { getDemoGift } from "../../../util/giftDemos";
+import { clientIp, createRateLimiter } from "../../../lib/rateLimit";
 
 /**
  * The gift certificate filled in for one gift card: /api/gavebevis/<code>, linked from the
@@ -19,6 +20,13 @@ import { getDemoGift } from "../../../util/giftDemos";
 
 /** Read with the route: listed in next.config.ts's outputFileTracingIncludes */
 const FONT = path.join(process.cwd(), "lib/fonts/ESKlarheitGrotesk-Regular.ttf");
+
+/**
+ * Making a PDF takes a second of CPU: 20 per client IP per 10 minutes is plenty for a buyer
+ * downloading and re-downloading, and stops a script hammering the route (best effort, per
+ * instance: lib/rateLimit)
+ */
+const allowRequest = createRateLimiter({ limit: 20, windowMs: 10 * 60 * 1000 });
 
 /** null: no such gift card. "unavailable": the API couldn't answer */
 const fetchGift = async (code: string): Promise<GiftcardGift | null | "unavailable"> => {
@@ -45,6 +53,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.setHeader("Allow", "GET, HEAD");
     return res.status(405).end();
+  }
+  if (!allowRequest(clientIp(req.headers))) {
+    res.setHeader("Retry-After", "600");
+    return res.status(429).send("For mange forespørsler. Prøv igjen om litt.");
   }
   const code = typeof req.query.code === "string" ? req.query.code : "";
   if (!isGiftCode(code)) return res.status(404).send("Fant ikke gavekortet");
