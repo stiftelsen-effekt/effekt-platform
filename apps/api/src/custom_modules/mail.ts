@@ -63,8 +63,11 @@ export async function sendDonationReceipt(donationID, reciever: string | null = 
     return false;
   }
 
-  // A gift card's donation gets the gift card receipt (and marks the gift card paid)
-  const giftcardReceipt = await handleGiftcardDonation(donation, reciever);
+  // A gift card's donation gets the gift card receipt (and marks the gift card paid). It has the
+  // standard receipt's fields too, so its template can be a copy of the standard one.
+  const giftcardReceipt = await handleGiftcardDonation(donation, reciever, () =>
+    standardReceiptFields(donation, 0),
+  );
   if (giftcardReceipt !== null) return giftcardReceipt;
 
   /**
@@ -76,57 +79,18 @@ export async function sendDonationReceipt(donationID, reciever: string | null = 
   }
 
   try {
-    var distribution = await DAO.distributions.getSplitByKID(donation.KID);
+    var personalization = await standardReceiptFields(donation, numberOfDonations);
   } catch (ex) {
     console.error("Failed to send mail donation reciept, could not get donation split by KID");
     console.error(ex);
     return false;
   }
 
-  const impactEstimates = await getImpactEstimatesForDonationByOrg(
-    new Date(donation.timestamp),
-    parseFloat(donation.sum),
-    distribution,
-  );
-
-  if (impactEstimates.length === 0) {
-    console.warn("Failed to get impact estimates for donation");
-  }
-
-  let taxInformation: Awaited<ReturnType<typeof getReceiptTaxInformation>> = null;
-  if (distribution.taxUnitId) {
-    taxInformation = await getReceiptTaxInformation(donation, distribution);
-  }
-
-  const split = getSplitFromDistribution(distribution);
-
-  let hasGiveWellTopCharitiesFund = distribution.causeAreas
-    .flatMap((causeArea) => causeArea.organizations.map((org) => org.id))
-    .includes(12);
-
-  const organizations = formatOrganizationsFromSplit(split, donation.sum, impactEstimates);
-
-  const { donationYearSums, minYear, totalDonations } = await getDonationYearSums(donation.donorId);
-
   const mailResult = await sendTemplate({
     to: reciever || donation.email,
     bcc: "gieffektivt@gmail.com",
     templateId: config.mailersend_donation_receipt_template_id,
-    personalization: {
-      organizations,
-      ...taxInformation,
-      donorName: donation.donor,
-      donationKID: donation.KID,
-      donationDate: formatNorwegianDate(donation.timestamp),
-      paymentMethod: decideUIPaymentMethod(donation.paymentMethod),
-      isFundraiserDonation: Boolean(donation.fundraiserId),
-      isFirstSingleDonation: numberOfDonations === 1 && isSingleDonation(donation.paymentId),
-      donationTotalSum: formatCurrency(donation.sum) + " kr",
-      alltimeDonationsSum: formatCurrency(totalDonations) + " kr",
-      firstDonationYear: minYear.toString(),
-      donationYearSums,
-      hasGiveWellTopCharitiesFund,
-    },
+    personalization,
   });
 
   /**
@@ -145,6 +109,55 @@ export async function sendDonationReceipt(donationID, reciever: string | null = 
   } else {
     return true;
   }
+}
+
+/**
+ * The standard donation receipt's personalization: distribution with impact estimates, tax
+ * information and the donor's yearly sums. Throws if the donation's distribution can't be read.
+ */
+async function standardReceiptFields(donation, numberOfDonations: number) {
+  const distribution = await DAO.distributions.getSplitByKID(donation.KID);
+
+  const impactEstimates = await getImpactEstimatesForDonationByOrg(
+    new Date(donation.timestamp),
+    parseFloat(donation.sum),
+    distribution,
+  );
+
+  if (impactEstimates.length === 0) {
+    console.warn("Failed to get impact estimates for donation");
+  }
+
+  let taxInformation: Awaited<ReturnType<typeof getReceiptTaxInformation>> = null;
+  if (distribution.taxUnitId) {
+    taxInformation = await getReceiptTaxInformation(donation, distribution);
+  }
+
+  const split = getSplitFromDistribution(distribution);
+
+  const hasGiveWellTopCharitiesFund = distribution.causeAreas
+    .flatMap((causeArea) => causeArea.organizations.map((org) => org.id))
+    .includes(12);
+
+  const organizations = formatOrganizationsFromSplit(split, donation.sum, impactEstimates);
+
+  const { donationYearSums, minYear, totalDonations } = await getDonationYearSums(donation.donorId);
+
+  return {
+    organizations,
+    ...taxInformation,
+    donorName: donation.donor,
+    donationKID: donation.KID,
+    donationDate: formatNorwegianDate(donation.timestamp),
+    paymentMethod: decideUIPaymentMethod(donation.paymentMethod),
+    isFundraiserDonation: Boolean(donation.fundraiserId),
+    isFirstSingleDonation: numberOfDonations === 1 && isSingleDonation(donation.paymentId),
+    donationTotalSum: formatCurrency(donation.sum) + " kr",
+    alltimeDonationsSum: formatCurrency(totalDonations) + " kr",
+    firstDonationYear: minYear.toString(),
+    donationYearSums,
+    hasGiveWellTopCharitiesFund,
+  };
 }
 
 /**

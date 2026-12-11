@@ -165,12 +165,16 @@ type ReceiptDonation = {
 
 /**
  * Called by sendDonationReceipt for every received donation. When the donation is on a gift
- * card's KID it sends the gift card receipt instead of the standard one. Returns null when the donation is not a gift card or there is no gift card
- * receipt template (the standard receipt is sent), otherwise what sending returned.
+ * card's KID it sends the gift card receipt instead of the standard one. Returns null when the
+ * donation is not a gift card or there is no gift card receipt template (the standard receipt is
+ * sent), otherwise what sending returned. standardFields gives the standard receipt's
+ * personalization (distribution, payment method, yearly sums), which the gift card receipt also
+ * gets, so its template can be a copy of the standard receipt's.
  */
 export async function handleGiftcardDonation(
   donation: ReceiptDonation,
   receiver: string | null,
+  standardFields: () => Promise<Record<string, unknown>> = async () => ({}),
   now: Date = new Date(),
 ): Promise<boolean | number | null> {
   const giftcard = await DAO.giftcards.getByKID(donation.KID);
@@ -188,11 +192,21 @@ export async function handleGiftcardDonation(
 
   if (!config.mailersend_giftcard_receipt_template_id || !product) return null;
 
+  let standard: Record<string, unknown> = {};
+  try {
+    standard = await standardFields();
+  } catch (ex) {
+    // The gift card fields are enough for the receipt; only the distribution table is missing
+    console.error("Gift card %d: could not get the standard receipt fields", giftcard.id, ex);
+  }
   const result = await sendTemplate({
     to: receiver || donation.email,
     bcc: "gieffektivt@gmail.com",
     templateId: config.mailersend_giftcard_receipt_template_id,
-    personalization: giftcardReceiptPersonalization(giftcard, product, donation),
+    personalization: {
+      ...standard,
+      ...giftcardReceiptPersonalization(giftcard, product, donation),
+    },
   });
   if (result === false) return false;
   return result.statusCode === 202 ? true : result.statusCode;

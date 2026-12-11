@@ -21,6 +21,9 @@ import {
 import type { Giftcard, GiftcardProduct } from "../custom_modules/DAO_modules/giftcards";
 import { SmsProviderError } from "../custom_modules/giftcards/sms";
 import { giftcardRegisterInput, GIFTCARD_MESSAGE_MAX } from "../trpc/shared/giftcard";
+import * as mail from "../custom_modules/mail";
+
+const config = require("../config.js");
 
 const product: GiftcardProduct = {
   id: 1,
@@ -340,6 +343,56 @@ describe("handleGiftcardDonation", () => {
     };
     expect(await handleGiftcardDonation(donation, null)).toBe(null);
     expect(markPaid).not.toHaveBeenCalled();
+  });
+  describe("with a gift card receipt template", () => {
+    const donation = {
+      id: 1,
+      KID: "12345678",
+      email: "buyer@example.com",
+      donor: "Ola",
+      sum: 300,
+      timestamp: new Date("2026-12-01T10:00:00Z"),
+    };
+    let templateBefore: string | undefined;
+    let sendTemplate: Mock;
+
+    beforeEach(() => {
+      templateBefore = config.mailersend_giftcard_receipt_template_id;
+      config.mailersend_giftcard_receipt_template_id = "giftcard-receipt";
+      vi.spyOn(DAO.giftcards, "getByKID").mockResolvedValue(giftcard({ status: "paid" }));
+      vi.spyOn(DAO.giftcards, "markPaid").mockResolvedValue(false);
+      vi.spyOn(DAO.giftcards, "getProductByID").mockResolvedValue(product);
+      sendTemplate = vi.spyOn(mail, "sendTemplate").mockResolvedValue({ statusCode: 202 } as never);
+    });
+    afterEach(() => {
+      config.mailersend_giftcard_receipt_template_id = templateBefore;
+      vi.restoreAllMocks();
+    });
+
+    it("sends the standard receipt's fields with the gift card's", async () => {
+      const standard = async () => ({ paymentMethod: "Vipps", donorName: "Standard", units: -1 });
+      expect(await handleGiftcardDonation(donation, null, standard)).toBe(true);
+      const { templateId, personalization } = sendTemplate.mock.lastCall![0];
+      expect(templateId).toBe("giftcard-receipt");
+      // The gift card's own fields win where both have one
+      expect(personalization).toMatchObject({
+        paymentMethod: "Vipps",
+        donorName: "Ola",
+        units: 3,
+        recipientName: "Mia",
+        isSms: true,
+        certificateUrl: certificateUrl("kxbmtrwpzd"),
+      });
+    });
+
+    it("still sends the receipt when the standard fields can't be read", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const failing = async () => {
+        throw new Error("no distribution");
+      };
+      expect(await handleGiftcardDonation(donation, null, failing)).toBe(true);
+      expect(sendTemplate.mock.lastCall![0].personalization.recipientName).toBe("Mia");
+    });
   });
 });
 
