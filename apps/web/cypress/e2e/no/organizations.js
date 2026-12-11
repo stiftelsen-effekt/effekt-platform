@@ -30,12 +30,26 @@ describe("Organizations Page", () => {
     cy.get("[data-cy=widget-pane]").should("be.visible");
     cy.pickSingleDonation();
 
-    // The prefilled organization (AMF) tracks 100% of whatever the donor enters,
-    // since it's the only organization shown until "Vis alle" is clicked. Custom was picked
-    // for the donor here, so the overall sum stays visible as their amount entry.
-    cy.get("[data-cy^=donation-sum-input]").should("be.visible");
-    cy.get("[data-cy^=donation-sum-input]").type("500");
+    // Custom was picked for the donor, so the organization's own field is the amount entry:
+    // no separate "Eget beløp" field, but the suggested amounts fill in the one organization.
+    cy.get("[data-cy^=donation-sum-input]").should("not.be.visible");
+    cy.get("[data-cy=org-1]").type("500");
     cy.get("[data-cy=org-1]").should("have.value", "500");
+    // The suggested amounts come from Sanity, so read the first one's amount off its data-cy
+    cy.get("[data-cy^=suggested-sum-1-]")
+      .first()
+      .then(($button) => {
+        const amount = Number($button.attr("data-cy").split("-").pop());
+        cy.wrap($button).click();
+        cy.get("[data-cy=org-1]").should(
+          "have.value",
+          amount.toLocaleString("nb-NO").replace(/\s/g, " "),
+        );
+      });
+
+    // Once every organization is shown, the suggested amounts slide away too
+    cy.get("[data-cy=show-all-organizations-button]").click();
+    cy.get("[data-cy^=suggested-sum-1-]").first().should("not.be.visible");
   });
 
   it("Opens prefilled from a ?distribution= link that also sets ?recurring=", () => {
@@ -49,7 +63,7 @@ describe("Organizations Page", () => {
 
     cy.get("[data-cy=widget-pane]").should("be.visible");
     // ?recurring= used to replace the context ?distribution= had just set, dropping the prefill
-    cy.get("[data-cy^=donation-sum-input]").type("500");
+    cy.get("[data-cy=org-1]").type("500");
     cy.get("[data-cy=org-1]").should("have.value", "500");
   });
 
@@ -127,8 +141,8 @@ describe("Organizations Page", () => {
 
     cy.wait(250);
 
-    // A freshly prefilled organization tracks 100% of whatever the donor enters next.
-    cy.get("[data-cy^=donation-sum-input]").type("200");
+    // A freshly prefilled organization is the only one shown, its field the amount entry.
+    cy.get("[data-cy=org-10]").type("200");
 
     cy.get("[data-cy=org-10]").should("have.value", "200");
 
@@ -146,7 +160,7 @@ describe("Organizations Page", () => {
     cy.pickSingleDonation();
 
     const randomSum = Math.floor(Math.random() * 1000) + 100;
-    cy.get("[data-cy^=donation-sum-input]").type(randomSum.toString());
+    cy.get("[data-cy=org-1]").type(randomSum.toString());
     cy.nextWidgetPane();
 
     cy.pickAnonymous();
@@ -193,9 +207,8 @@ describe("Organizations Page", () => {
 
     cy.pickSingleDonation();
 
-    // Enter the total first so the prefilled AMF share auto-tracks it, then split
-    // that exact total between AMF and GiveWell so the custom amounts stay valid.
-    cy.get("[data-cy^=donation-sum-input]").type("1000");
+    // Enter a total for AMF, then split that exact total between AMF and GiveWell
+    cy.get("[data-cy=org-1]").type("1000");
 
     cy.get("[data-cy=show-all-organizations-button]").click();
     cy.get("[data-cy=org-1]").clear();
