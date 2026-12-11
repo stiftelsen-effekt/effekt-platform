@@ -63,6 +63,7 @@ export const BankPane: React.FC<{
             <div className={payment.completeButtonWrapper}>
               <button
                 className={payment.completeButton}
+                data-cy="bank-completed-button"
                 onClick={() => {
                   if (config.completed_redirect && config.completed_redirect.slug) {
                     window.open(config.completed_redirect.slug, "_parent");
