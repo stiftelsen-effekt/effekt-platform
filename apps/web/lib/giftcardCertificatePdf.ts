@@ -1,4 +1,16 @@
-import { PDFDocument, PDFName, PDFRef, PDFString, PDFTextField, rgb, type PDFFont } from "pdf-lib";
+import {
+  drawTextField,
+  layoutMultilineText,
+  PDFDocument,
+  PDFName,
+  PDFRef,
+  PDFString,
+  PDFTextField,
+  rgb,
+  TextAlignment,
+  type AppearanceProviderFor,
+  type PDFFont,
+} from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import QRCode from "qrcode";
 
@@ -80,6 +92,8 @@ export async function fillGiftCertificate(
     messageField.setFontSize(fitFontSize(text, font, box, fieldFontSize(messageField)));
   }
   form.updateFieldAppearances(font);
+  // Spaced as PDF viewers space it when someone edits it, so it doesn't jump on the first key
+  messageField?.updateAppearances(font, viewerSpacedMultiline);
 
   // The number, link and QR code are fixed: drawn into the page in place of their fields. The
   // names and greeting stay fields the buyer can still edit.
@@ -115,6 +129,49 @@ function removeDanglingAnnotations(pdf: PDFDocument) {
 }
 
 type Box = { x: number; y: number; width: number; height: number };
+
+const FIELD_PADDING = 1;
+
+/**
+ * A multi-line field drawn the way Chrome's viewer (PDFium) redraws it once edited: from the top,
+ * one line per font height (ascent to descent). pdf-lib's own appearance adds 20 % between lines
+ * and starts lower, so the greeting visibly tightened and moved up on the first key press.
+ */
+const viewerSpacedMultiline: AppearanceProviderFor<PDFTextField> = (field, widget, font) => {
+  const { width, height } = widget.getRectangle();
+  const size = fieldFontSize(field);
+  const { lines } = layoutMultilineText(field.getText() ?? "", {
+    alignment: TextAlignment.Left,
+    fontSize: size,
+    font,
+    bounds: {
+      x: FIELD_PADDING,
+      y: FIELD_PADDING,
+      width: width - 2 * FIELD_PADDING,
+      height: height - 2 * FIELD_PADDING,
+    },
+  });
+  const ascent = font.heightAtSize(size, { descender: false });
+  const lineHeight = font.heightAtSize(size);
+  return drawTextField({
+    x: 0,
+    y: 0,
+    width,
+    height,
+    borderWidth: 0,
+    color: undefined,
+    borderColor: undefined,
+    textLines: lines.map((line, i) => ({
+      encoded: line.encoded,
+      x: line.x,
+      y: height - FIELD_PADDING - ascent - i * lineHeight,
+    })),
+    textColor: rgb(0, 0, 0),
+    font: font.name,
+    fontSize: size,
+    padding: FIELD_PADDING,
+  });
+};
 
 /**
  * Sets the line with the number blank again as running text with the number in it, over a white
@@ -166,7 +223,7 @@ export function fitFontSize(text: string, font: PDFFont, box: Box, max: number):
         } else line = next;
       }
     }
-    return lines * font.heightAtSize(size) * 1.15 <= box.height - 4;
+    return lines * font.heightAtSize(size) <= box.height - 2 * FIELD_PADDING;
   };
   for (let size = max; size > 7; size -= 0.5) if (fits(size)) return size;
   return 7;
