@@ -24,19 +24,28 @@ export const getUnverifiedIssuer = (authorization: string | undefined): string |
  * tenant (e.g. https://login.gieffektivt.no/): their tokens are signed with the
  * tenant's keys, so they are verified against the primary issuer's JWKS.
  */
+/**
+ * Auth0 signs our access tokens with RS256. Pinning it stops a token signed with any other
+ * algorithm (e.g. ES256 on P-256, see the Dec 2026 NSA advisory) from being accepted.
+ */
+const TOKEN_SIGNING_ALG = "RS256";
+
 export const createJwtCheck = (
   audience: string | string[],
   issuerBaseURL: string,
   additionalIssuers: string[] = [],
 ): RequestHandler => {
-  const primaryCheck = auth0({ audience, issuerBaseURL });
+  const primaryCheck = auth0({ audience, issuerBaseURL, tokenSigningAlg: TOKEN_SIGNING_ALG });
   if (additionalIssuers.length === 0) return primaryCheck;
 
   const jwksUri = new URL(".well-known/jwks.json", withTrailingSlash(issuerBaseURL)).toString();
   const checksByIssuer = new Map(
     additionalIssuers.map((issuer) => {
       const normalizedIssuer = withTrailingSlash(issuer);
-      return [normalizedIssuer, auth0({ audience, issuer: normalizedIssuer, jwksUri })];
+      return [
+        normalizedIssuer,
+        auth0({ audience, issuer: normalizedIssuer, jwksUri, tokenSigningAlg: TOKEN_SIGNING_ALG }),
+      ];
     }),
   );
 

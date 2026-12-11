@@ -116,17 +116,54 @@ describe("Vipps route handles report correctly", () => {
     parsingRulesStub.mockResolvedValue([
       {
         salesLocation: "Gi Effektivt.",
+        message: "elvebakken innsamling",
+        resolveKID: 12345678,
+      },
+    ]);
+
+    const json = await runVipps("Vipps Details June 2026");
+
+    // KID in the message, and the message of the rule (case-insensitive)
+    expect(addStub).toHaveBeenCalledTimes(2);
+    expect(addStub.mock.calls[0][0]).toBe(62354782);
+    expect(addStub.mock.calls[1][0]).toBe(12345678);
+    expect(addStub.mock.calls[1][2]).toBe(30);
+
+    // The two payments without a message go to the review queue
+    const { content } = (json.mock.calls[0] as any[])[0];
+    expect(content.invalidTransactions.map((t) => t.transaction.amount)).toStrictEqual([15, 200]);
+  });
+
+  it("Registers every payment from a fundraiser's sales location through a rule without a message", async () => {
+    parsingRulesStub.mockResolvedValue([
+      {
+        salesLocation: "Gi Effektivt.",
         message: null,
         resolveKID: 12345678,
       },
     ]);
 
-    await runVipps("Vipps Details June 2026");
+    const json = await runVipps("Vipps Details June 2026");
 
     expect(addStub).toHaveBeenCalledTimes(4);
-    expect(addStub.mock.calls[0][0]).toBe(12345678);
-    expect(addStub.mock.calls[1][0]).toBe(62354782);
-    expect(addStub.mock.calls[2][2]).toBe(30);
+    expect(addStub.mock.calls.map((call) => call[0])).toStrictEqual([
+      12345678, 62354782, 12345678, 12345678,
+    ]);
+    const { content } = (json.mock.calls[0] as any[])[0];
+    expect(content.invalidTransactions).toHaveLength(0);
+  });
+
+  it("Takes the first rule by precedence, a message rule only for its message", async () => {
+    parsingRulesStub.mockResolvedValue([
+      { salesLocation: "Gi Effektivt.", message: "Elvebakken innsamling", resolveKID: 11111111 },
+      { salesLocation: "Gi Effektivt.", message: null, resolveKID: 22222222 },
+    ]);
+
+    await runVipps("Vipps Details June 2026");
+
+    expect(addStub.mock.calls.map((call) => call[0])).toStrictEqual([
+      22222222, 62354782, 11111111, 22222222,
+    ]);
   });
 
   afterAll(() => {

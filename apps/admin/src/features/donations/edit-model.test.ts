@@ -60,8 +60,9 @@ const lookups = {
   config,
   paymentMethodName: (id: number) => ({ 2: "Bank", 4: "Vipps" })[id],
   ownerName: (id: number) => ({ 3: "Gi Effektivt", 1: "Effekt" })[id],
+  donorName: (id: number) => ({ 5: "Ola" })[id],
   taxUnitName: (id: number) =>
-    ({ 9: "Kari · 010190 •••••", 12: "Kari Holding AS · 923456789" })[id],
+    ({ 9: "Kari · 010190 •••••", 12: "Kari Holding AS · 923456789", 20: "Ola · 020290 •••••" })[id],
 };
 
 describe("donation edit", () => {
@@ -185,6 +186,60 @@ describe("donation edit", () => {
     const { input, changes } = editChanges(old, { ...base, distribution }, lookups);
     expect(input.distribution?.taxUnitId).toBe(0);
     expect(changes.map((change) => change.label)).toEqual(["Distribution"]);
+  });
+
+  it("moves the donation to another donor, without the old donor's tax unit", () => {
+    const draft = { ...editDraftFromDonation(donation, config), donorId: 5, taxUnitId: "" };
+    const { input, changes } = editChanges(donation, draft, lookups);
+    expect(input).toEqual({
+      id: 7,
+      distribution: {
+        donorId: 5,
+        taxUnitId: null,
+        causeAreas: [
+          {
+            id: 1,
+            percentageShare: "100",
+            standardSplit: true,
+            organizations: [{ id: 11, percentageShare: "100" }],
+          },
+        ],
+      },
+    });
+    expect(changes).toEqual([
+      { label: "Donor", before: "Kari", after: "Ola" },
+      { label: "Tax unit", before: "Kari · 010190 •••••", after: "No tax unit" },
+    ]);
+
+    // With one of the new donor's tax units
+    const withUnit = editChanges(donation, { ...draft, taxUnitId: "20" }, lookups);
+    expect(withUnit.input.distribution?.taxUnitId).toBe(20);
+    expect(withUnit.changes.map((c) => c.after)).toEqual(["Ola", "Ola · 020290 •••••"]);
+  });
+
+  it("sends the new donor even when the donation had no tax unit", () => {
+    const none = {
+      ...donation,
+      distribution: { ...donation.distribution, taxUnitId: 0 },
+    } as unknown as Donation;
+    const draft = { ...editDraftFromDonation(none, config), donorId: 5 };
+    const { input, changes } = editChanges(none, draft, lookups);
+    // Not the stored 0: that is the old KID's value, and the new KID is the new donor's
+    expect(input.distribution).toMatchObject({ donorId: 5, taxUnitId: null });
+    expect(changes).toEqual([{ label: "Donor", before: "Kari", after: "Ola" }]);
+  });
+
+  it("needs a donor, and keeps a fundraiser donation on its donor", () => {
+    const draft = editDraftFromDonation(donation, config);
+    expect(validateEdit({ ...draft, donorId: null }, donation)).toEqual({
+      donorId: "Choose the donor",
+    });
+    const fundraiser = { ...donation, fundraiserId: 4 } as unknown as Donation;
+    expect(validateEdit(draft, fundraiser)).toEqual({});
+    expect(validateEdit({ ...draft, donorId: 5 }, fundraiser)).toEqual({
+      donorId:
+        "A fundraiser donation can't move to another donor; remove it from the fundraiser first",
+    });
   });
 
   it("rejects what the API can't store", () => {

@@ -41,6 +41,7 @@ const row: AgreementRow = {
   cancelled: null,
   pausedUntil: null,
   campaignCode: null,
+  fundraiser: false,
 };
 
 describe("tRPC agreements router", () => {
@@ -140,7 +141,7 @@ describe("tRPC agreements router", () => {
       expect(result.filename).toMatch(/^agreements-.*\.csv$/);
       const lines = result.csv.replace(/^﻿/, "").trim().split("\n");
       expect(lines[0]).toBe(
-        "provider,id,KID,donorId,donorName,amount,chargeDay,status,providerStatus,created,lastUpdated,cancelled,pausedUntil,campaignCode",
+        "provider,id,KID,donorId,donorName,amount,chargeDay,status,providerStatus,created,lastUpdated,cancelled,pausedUntil,campaignCode,fundraiser",
       );
       expect(lines).toHaveLength(3);
       expect(lines[2]).toContain("vipps,agr_1");

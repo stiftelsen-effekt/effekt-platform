@@ -9,6 +9,7 @@ import { DateTime, Money, Num } from "@/components/domain/format";
 import { Status } from "@/components/domain/status";
 import { OrgSplitCell, orgSplitColumnMeta } from "@/components/domain/org-split";
 import {
+  BooleanFilter,
   DateRangeFilter,
   FilterBar,
   OptionsFilter,
@@ -82,6 +83,15 @@ const columns = col.columns([
     header: "Campaign code",
     meta: { placeholder: cellPlaceholder.word, cellClassName: "max-w-48 truncate" },
     cell: ({ getValue }) => getValue() ?? <span className="text-faint-foreground">–</span>,
+  }),
+  col.accessor("fundraiser", {
+    header: "Fundraiser",
+    cell: ({ getValue }) =>
+      getValue() ? (
+        <Badge tone="accent">Fundraiser</Badge>
+      ) : (
+        <span className="text-faint-foreground">–</span>
+      ),
   }),
   col.accessor("id", {
     header: "ID",
@@ -168,6 +178,7 @@ function AgreementsPage() {
           <DateRangeFilter field="created" label="Created" />
           <TextFilter field="kid" label="KID" numeric />
           <TextFilter field="campaignCode" label="Campaign code" placeholder="Campaign code" />
+          <BooleanFilter field="fundraiser" label="Started through a fundraiser" />
         </FilterBar>
       }
     >

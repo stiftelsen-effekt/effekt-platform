@@ -32,6 +32,8 @@ export type Distribution = {
   donorId: number;
   taxUnitId: number | null;
   fundraiserTransactionId?: number | null;
+  /** The fundraiser the KID's donations were started through, if any (Fundraiser_transactions.Fundraiser_ID) */
+  fundraiserId?: number;
   causeAreas: DistributionCauseArea[];
 };
 

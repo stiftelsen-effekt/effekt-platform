@@ -13,6 +13,7 @@ interface TaxUnitMobileListLabels {
   numberOfDonationsLabel: string;
   sumDonationsLabel: string;
   sumTaxDeductionsLabel: string;
+  sumTaxBenefitLabel: string;
 }
 
 const TaxUnitMobileListStandard: React.FC<{ taxUnits: TaxUnit[] } & TaxUnitMobileListLabels> = ({
@@ -20,6 +21,7 @@ const TaxUnitMobileListStandard: React.FC<{ taxUnits: TaxUnit[] } & TaxUnitMobil
   numberOfDonationsLabel,
   sumDonationsLabel,
   sumTaxDeductionsLabel,
+  sumTaxBenefitLabel,
 }) => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -63,6 +65,7 @@ const TaxUnitMobileListStandard: React.FC<{ taxUnits: TaxUnit[] } & TaxUnitMobil
           numberOfDonationsLabel={numberOfDonationsLabel}
           sumDonationsLabel={sumDonationsLabel}
           sumTaxDeductionsLabel={sumTaxDeductionsLabel}
+          sumTaxBenefitLabel={sumTaxBenefitLabel}
         />
       ),
       element: unit,
@@ -116,7 +119,13 @@ export const TaxUnitMobileList: React.FC<
   {
     taxUnits: TaxUnit[];
   } & TaxUnitMobileListLabels
-> = ({ taxUnits, numberOfDonationsLabel, sumDonationsLabel, sumTaxDeductionsLabel }) => {
+> = ({
+  taxUnits,
+  numberOfDonationsLabel,
+  sumDonationsLabel,
+  sumTaxDeductionsLabel,
+  sumTaxBenefitLabel,
+}) => {
   const mainLocale = useMainLocale();
   if (mainLocale === "dk") {
     return (
@@ -125,6 +134,7 @@ export const TaxUnitMobileList: React.FC<
         numberOfDonationsLabel={numberOfDonationsLabel}
         sumDonationsLabel={sumDonationsLabel}
         sumTaxDeductionsLabel={sumTaxDeductionsLabel}
+        sumTaxBenefitLabel={sumTaxBenefitLabel}
       />
     );
   }
@@ -134,6 +144,7 @@ export const TaxUnitMobileList: React.FC<
       numberOfDonationsLabel={numberOfDonationsLabel}
       sumDonationsLabel={sumDonationsLabel}
       sumTaxDeductionsLabel={sumTaxDeductionsLabel}
+      sumTaxBenefitLabel={sumTaxBenefitLabel}
     />
   );
 };

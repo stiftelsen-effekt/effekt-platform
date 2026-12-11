@@ -595,16 +595,18 @@ async function getSplitByKID(KID: string): Promise<Distribution> {
           CA.Percentage_share AS Cause_area_percentage_share,
           C.name AS Cause_area_name,
           O.full_name AS Organization_name,
-          O.widget_display_name AS Organization_widget_display_name
+          O.widget_display_name AS Organization_widget_display_name,
+          FT.Fundraiser_ID AS Fundraiser_ID
 
-        FROM 
+        FROM
           Distributions AS D
           LEFT JOIN Distribution_cause_areas AS CA ON CA.Distribution_KID = D.KID
           LEFT JOIN Distribution_cause_area_organizations AS CAO ON CAO.Distribution_cause_area_ID = CA.ID
           INNER JOIN Cause_areas AS C ON C.ID = CA.Cause_area_ID
           INNER JOIN Organizations AS O ON O.ID = CAO.Organization_ID
-        
-        WHERE 
+          LEFT JOIN Fundraiser_transactions AS FT ON FT.ID = D.Fundraiser_transaction_ID
+
+        WHERE
             D.KID = ?`,
     [KID],
   );
@@ -888,6 +890,7 @@ export type DistributionDbResultRow = Distributions &
     Cause_area_name: string;
     Organization_name: string;
     Organization_widget_display_name: string;
+    Fundraiser_ID: number | null;
   };
 export type DistributionDbResult = DistributionDbResultRow[];
 
@@ -939,6 +942,7 @@ const mapDbDistributionToDistribution = (result: SqlResult<DistributionDbResult>
     donorId: result[0].Donor_ID,
     taxUnitId: result[0].Tax_unit_ID!,
     fundraiserTransactionId: result[0].Fundraiser_transaction_ID ?? undefined,
+    fundraiserId: result[0].Fundraiser_ID ?? undefined,
     causeAreas: result.reduce((acc: DistributionCauseArea[], row) => {
       const existingCauseArea = acc.find((item) => item.id === row.Cause_area_ID);
 
