@@ -142,17 +142,24 @@ export const SingleCauseAreaPane: React.FC<SingleCauseAreaPaneProps> = ({
     .sort((a, b) => a.ordering - b.ordering);
   const hasMultipleOrgs = activeOrganizations.length > 1;
   const distributionType = causeAreaDistributionType[causeArea.id] ?? ShareType.STANDARD;
-  // Once the donor enters per-organization amounts themselves those are the total (see
-  // effectiveTotalAmount), so the cause area sum above would be a stale, silently ignored
-  // field - hide it, matching CauseAreaForm in the multiple-cause-area widget. A prefilled
-  // distribution keeps the sum for as long as it's still tracking: custom was picked for the
-  // donor (not by them), so the sum - with its suggested amounts - is their amount entry, and
-  // the prefilled shares just split it. Editing one of those amounts freezes the tracking,
-  // and from then on the sum is stale here too.
-  const hideAmountInput =
-    hasMultipleOrgs &&
-    distributionType === ShareType.CUSTOM &&
-    (!hasPrefilledOrgs || hasManuallyEditedPrefilledOrgAmount);
+  const visibleOrganizations =
+    hasPrefilledOrgs && !showAllOrganizations
+      ? activeOrganizations.filter((org) => prefilledShares?.[org.id] !== undefined)
+      : activeOrganizations;
+  const isCustomDistribution = hasMultipleOrgs && distributionType === ShareType.CUSTOM;
+  // With a custom distribution the organization fields are the amount entry, so the separate
+  // "Eget beløp" field slides away rather than showing a second field for the same money.
+  // While only one organization is shown (a link or the organizations list prefilled it) the
+  // suggested amounts stay, filling in that organization; once more are shown they slide away
+  // too, as an amount for "the donation" no longer says where it goes. The exception is a link
+  // that prefills several organizations: until the donor edits one or shows all, the sum is
+  // split by the link's shares, so the sum and its suggestions stay their amount entry.
+  const singleVisibleOrganization =
+    isCustomDistribution && visibleOrganizations.length === 1 ? visibleOrganizations[0] : undefined;
+  const isSplittingPrefilledSum =
+    isTrackingPrefilledShares && !showAllOrganizations && visibleOrganizations.length > 1;
+  const showCustomAmountField = !isCustomDistribution || isSplittingPrefilledSum;
+  const showSuggestedSums = showCustomAmountField || singleVisibleOrganization !== undefined;
 
   const suggestedSums = recurring
     ? amountContext.preset_amounts_recurring
@@ -160,11 +167,18 @@ export const SingleCauseAreaPane: React.FC<SingleCauseAreaPaneProps> = ({
 
   const setAmount = (amount: number) => {
     dispatch(setCauseAreaAmount(causeArea.id, amount));
-    // With a single organization the cause area amount is the organization amount.
-    if (activeOrganizations.length <= 1 && activeOrganizations[0]) {
-      dispatch(setOrgAmount(activeOrganizations[0].id, amount));
+    // With a single organization (or a single one shown in a custom distribution) the cause
+    // area amount is that organization's amount.
+    const onlyOrganization =
+      singleVisibleOrganization ??
+      (activeOrganizations.length <= 1 ? activeOrganizations[0] : undefined);
+    if (onlyOrganization) {
+      dispatch(setOrgAmount(onlyOrganization.id, amount));
     }
   };
+  const selectedSum = singleVisibleOrganization
+    ? displayOrgAmount(singleVisibleOrganization.id)
+    : inputValue;
 
   const handleDistributionChange = (value: ShareType) => {
     dispatch(setCauseAreaDistributionType(causeArea.id, value));
@@ -188,40 +202,44 @@ export const SingleCauseAreaPane: React.FC<SingleCauseAreaPaneProps> = ({
 
   const amountInput = (
     <>
-      <div className={styles.sumButtonsWrapper}>
-        {suggestedSums.map((suggested) => (
-          <div key={suggested.amount}>
-            <EffektButton
-              variant={EffektButtonVariant.SECONDARY}
-              selected={inputValue === suggested.amount}
-              onClick={() => {
-                plausible("SelectSuggestedSum", { props: { sum: suggested.amount } });
-                setAmount(suggested.amount);
-              }}
-              noMinWidth={true}
-              data-cy={`suggested-sum-${causeArea.id}-${suggested.amount}`}
-            >{`${suggested.amount ? thousandize(suggested.amount) : "-"} kr`}</EffektButton>
-            {suggested.subtext && <i>{suggested.subtext}</i>}
-          </div>
-        ))}
-      </div>
-      <div className={styles.sumWrapper}>
-        <label>{amountContext.custom_amount_text}</label>
-        <span>
-          <NumericFormat
-            name={`sum-${causeArea.id}`}
-            thousandSeparator=" "
-            allowNegative={false}
-            decimalScale={0}
-            type="tel"
-            placeholder="0"
-            value={inputValue > 0 ? inputValue : ""}
-            autoComplete="off"
-            data-cy={`donation-sum-input-${causeArea.id}`}
-            onValueChange={(values) => setAmount(values.floatValue ?? 0)}
-          />
-        </span>
-      </div>
+      <AnimateHeight height={showSuggestedSums ? "auto" : 0} animateOpacity duration={300}>
+        <div className={styles.sumButtonsWrapper}>
+          {suggestedSums.map((suggested) => (
+            <div key={suggested.amount}>
+              <EffektButton
+                variant={EffektButtonVariant.SECONDARY}
+                selected={selectedSum === suggested.amount}
+                onClick={() => {
+                  plausible("SelectSuggestedSum", { props: { sum: suggested.amount } });
+                  setAmount(suggested.amount);
+                }}
+                noMinWidth={true}
+                data-cy={`suggested-sum-${causeArea.id}-${suggested.amount}`}
+              >{`${suggested.amount ? thousandize(suggested.amount) : "-"} kr`}</EffektButton>
+              {suggested.subtext && <i>{suggested.subtext}</i>}
+            </div>
+          ))}
+        </div>
+      </AnimateHeight>
+      <AnimateHeight height={showCustomAmountField ? "auto" : 0} animateOpacity duration={300}>
+        <div className={styles.sumWrapper}>
+          <label>{amountContext.custom_amount_text}</label>
+          <span>
+            <NumericFormat
+              name={`sum-${causeArea.id}`}
+              thousandSeparator=" "
+              allowNegative={false}
+              decimalScale={0}
+              type="tel"
+              placeholder="0"
+              value={inputValue > 0 ? inputValue : ""}
+              autoComplete="off"
+              data-cy={`donation-sum-input-${causeArea.id}`}
+              onValueChange={(values) => setAmount(values.floatValue ?? 0)}
+            />
+          </span>
+        </div>
+      </AnimateHeight>
     </>
   );
 
@@ -252,7 +270,11 @@ export const SingleCauseAreaPane: React.FC<SingleCauseAreaPaneProps> = ({
             onSelect={(value) => dispatch(setRecurring(value as RecurringDonation))}
           />
 
-          <AnimateHeight height={hideAmountInput ? 0 : "auto"} animateOpacity duration={300}>
+          <AnimateHeight
+            height={showSuggestedSums || showCustomAmountField ? "auto" : 0}
+            animateOpacity
+            duration={300}
+          >
             <div
               className={
                 hasMultipleOrgs
@@ -308,12 +330,7 @@ export const SingleCauseAreaPane: React.FC<SingleCauseAreaPaneProps> = ({
                 <div className={styles.sharesSelectorContainer}>
                   <div className={styles.shareSelectionWrapper}>
                     <div className={styles.shareContainer}>
-                      {(hasPrefilledOrgs && !showAllOrganizations
-                        ? activeOrganizations.filter(
-                            (org) => prefilledShares?.[org.id] !== undefined,
-                          )
-                        : activeOrganizations
-                      ).map((org) => (
+                      {visibleOrganizations.map((org) => (
                         <div className={styles.shareInputContainer} key={org.id}>
                           <div>
                             <a
