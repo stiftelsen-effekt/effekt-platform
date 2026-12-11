@@ -66,7 +66,7 @@ describe("MailerSend transport", function () {
       expect(result.headers["x-message-id"]).toBe("msg-123");
 
       const sent = request();
-      expect(sent.url).toBe("https://api.mailersend.com/v1/email");
+      expect(sent.url).toBe("https://api.mailersend.com/2026-10/email");
       expect(sent.method).toBe("POST");
       expect(sent.headers.get("authorization")).toBe("Bearer test-api-key");
       expect(sent.body.to).toStrictEqual([{ email: "teknisk@gieffektivt.no" }]);

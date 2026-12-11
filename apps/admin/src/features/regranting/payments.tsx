@@ -626,6 +626,7 @@ export function PayNowInput({
   const [text, setText] = useState(formatMoneyInput(value));
   useEffect(() => {
     // Follow outside changes (discard, proposal) unless the text already means the same amount
+    // oxlint-disable-next-line react/set-state-in-effect
     if (parseMoneyInput(text || "0") !== value) setText(formatMoneyInput(value));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
