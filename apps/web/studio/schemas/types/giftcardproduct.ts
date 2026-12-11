@@ -57,7 +57,8 @@ export default defineType({
       title: "Price label",
       type: "string",
       group: "product",
-      description: 'Shown under the title, e.g. "100 kr per barn"',
+      description:
+        'Shown under the title. {pris} becomes the price per unit set in the admin (the price the buyer pays), e.g. "{pris} per barn" → "100 kr per barn".',
     }),
     defineField({
       name: "description",

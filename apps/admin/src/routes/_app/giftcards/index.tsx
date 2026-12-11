@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { createColumns, DataTable, TableSummary } from "@/components/data-table";
 import { CopyValue } from "@/components/domain/copy-value";
@@ -24,6 +24,9 @@ import {
   toGiftcardFilter,
   type GiftcardListRow,
 } from "@/features/giftcards/model";
+import { UnitPriceDialog } from "@/features/giftcards/unit-price-dialog";
+import { formatMoney } from "@/lib/format";
+import { notify } from "@/lib/notify";
 import { nextPage, usePageQuery } from "@/lib/query";
 import { giftcardStatus } from "@/lib/status";
 import { useTRPC } from "@/lib/trpc";
@@ -152,6 +155,8 @@ function GiftcardsPage() {
   });
   const summary = useQuery(trpc.giftcards.summary.queryOptions());
   const products = useQuery(trpc.giftcards.products.queryOptions());
+  const queryClient = useQueryClient();
+  const setUnitPrice = useMutation(trpc.giftcards.setUnitPrice.mutationOptions());
 
   const showStatus = (status: "paid" | "sent" | "failed", delivery?: "sms") =>
     void navigate({
@@ -162,6 +167,17 @@ function GiftcardsPage() {
   return (
     <ListPage
       title="Gift cards"
+      actions={
+        <UnitPriceDialog
+          products={products.data ?? []}
+          onConfirm={async (slug, unitPrice) => {
+            await setUnitPrice.mutateAsync({ slug, unitPrice });
+            await queryClient.invalidateQueries({ queryKey: trpc.giftcards.products.queryKey() });
+            const name = products.data?.find((p) => p.slug === slug)?.name ?? slug;
+            notify.success(`Price changed to ${formatMoney(unitPrice.toFixed(2))}`, name);
+          }}
+        />
+      }
       filters={
         <div className="grid gap-3">
           <StatGroup>
