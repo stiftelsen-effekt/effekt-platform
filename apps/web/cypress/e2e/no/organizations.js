@@ -38,6 +38,21 @@ describe("Organizations Page", () => {
     cy.get("[data-cy=org-1]").should("have.value", "500");
   });
 
+  it("Opens prefilled from a ?distribution= link that also sets ?recurring=", () => {
+    cy.visit({
+      url: "/topplista?distribution=1:100:1-100&recurring=true",
+      headers: {
+        "x-vercel-skip-toolbar": "1",
+      },
+    });
+    cy.waitForHydration();
+
+    cy.get("[data-cy=widget-pane]").should("be.visible");
+    // ?recurring= used to replace the context ?distribution= had just set, dropping the prefill
+    cy.get("[data-cy^=donation-sum-input]").type("500");
+    cy.get("[data-cy=org-1]").should("have.value", "500");
+  });
+
   it("Should maintain custom chosen distribution when closing and opening widget again", () => {
     cy.wait(100);
 
