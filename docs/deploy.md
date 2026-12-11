@@ -73,9 +73,20 @@ The migrate jobs run `node prisma/migrate-deploy.mjs` (set by the same `jobs upd
 `caching_sha2_password` user needs the full exchange, and over the `/cloudsql` socket Prisma
 then fails with `P1000: Authentication failed` despite the right password (Norway's migrations
 failed this way from the 2026-11-04 maintenance until 2026-11-10). The script first signs in
-once with mysql2, which fetches the server's RSA key, so the server has the login cached when
-Prisma connects. To check by hand whether a login is cold, connect through the Cloud SQL Auth
-Proxy with `mysql --ssl-mode=DISABLED`: a cold user fails with "Authentication requires secure
+once with mysql2 ([`warm-login.mjs`](../apps/api/prisma/warm-login.mjs)), so the server has the
+login cached when Prisma connects. It tries two ways and logs which one worked:
+
+1. `rsa`: fetch the server's RSA key and send the password encrypted with it.
+2. `cleartext-socket`, only over the `/cloudsql` socket: send the password as is. The socket ends
+   in Cloud Run's Cloud SQL connector in the job's own sandbox, which forwards over TLS.
+
+After the 2026-12-02 maintenance, `rsa` alone was denied in the Norway job despite the right
+password: the server seems to treat a `/cloudsql` connection as secure, and then reads the
+request for its key as a wrong password. The same password signed in through the Auth Proxy
+from a laptop. If every way fails with Access denied, the password really is wrong.
+
+To check by hand whether a login is cold, connect through the Cloud SQL Auth Proxy with
+`mysql --ssl-mode=DISABLED`: a cold user fails with "Authentication requires secure
 connection", and adding `--get-server-public-key` signs in and warms it.
 
 The build ([`scripts/deploy/build-api-image.sh`](../scripts/deploy/build-api-image.sh)) uses
