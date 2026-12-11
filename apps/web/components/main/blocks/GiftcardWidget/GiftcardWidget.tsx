@@ -20,6 +20,7 @@ import {
   DEFAULT_SEND_TIME,
   defaultSendDate,
   fillGiftcardText,
+  fillPriceLabel,
   formatKroner,
   formatOsloDateTime,
   GIFTCARD_ERROR_TEXT,
@@ -187,6 +188,7 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
   }, [startPending, product]);
 
   const total = giftcardTotal(form.units, product?.unitPrice ?? 0);
+  const priceLabel = fillPriceLabel(page.price_label, product?.unitPrice);
   const sendAtIso =
     form.delivery === "sms" ? osloDateTimeToIso(form.sendDate, form.sendTime) : null;
   const sendAtText = sendAtIso ? formatOsloDateTime(sendAtIso) : "";
@@ -318,7 +320,7 @@ export const GiftcardWidget: React.FC<{ product: GiftcardDocument }> = ({ produc
   return (
     <div className={styles.widget} ref={panelRef} data-cy="giftcard-widget">
       <h2 className={styles.title}>{page.title}</h2>
-      {page.price_label && <p className={styles.pricelabel}>{page.price_label}</p>}
+      {priceLabel && <p className={styles.pricelabel}>{priceLabel}</p>}
 
       <AnimatedSteps
         stepKey={step}

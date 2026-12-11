@@ -4,7 +4,7 @@ import {
   giftcardSortColumns,
   giftcardStatuses,
 } from "../../custom_modules/DAO_modules/giftcards";
-import { idSchema, paginationFields, sortSchema } from "./common";
+import { idSchema, moneySchema, paginationFields, sortSchema } from "./common";
 
 export const giftcardsFilter = z.strictObject({
   statuses: z.array(z.enum(giftcardStatuses)).min(1).optional(),
@@ -27,4 +27,11 @@ export const giftcardRescheduleInput = z.strictObject({
   id: idSchema,
   /** The new send time, an instant with offset */
   sendAt: z.iso.datetime({ offset: true }),
+});
+
+export const giftcardUnitPriceInput = z.strictObject({
+  /** The product's slug */
+  slug: z.string().trim().min(1).max(64),
+  /** The new price per unit in kroner, at most two decimals */
+  unitPrice: moneySchema.max(1_000_000),
 });

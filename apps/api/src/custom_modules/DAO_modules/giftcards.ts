@@ -258,6 +258,18 @@ export const giftcards = {
     return rows.length > 0 ? mapProduct(rows[0]) : null;
   },
 
+  /**
+   * Sets a product's price per unit (kroner, two decimals). Only new purchases use it: each
+   * gift card keeps the amount it was bought for. False if there is no product with this slug.
+   */
+  setProductUnitPrice: async function (slug: string, unitPrice: number): Promise<boolean> {
+    const [res] = await DAO.query(`UPDATE Giftcard_products SET Unit_price = ? WHERE Slug = ?`, [
+      unitPrice.toFixed(2),
+      slug,
+    ]);
+    return res.affectedRows > 0;
+  },
+
   getProductByID: async function (id: number): Promise<GiftcardProduct | null> {
     const [rows] = await DAO.query<ProductRow[]>(`${PRODUCT_SELECT} WHERE P.ID = ?`, [id]);
     return rows.length > 0 ? mapProduct(rows[0]) : null;
