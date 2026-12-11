@@ -7,11 +7,11 @@ packages:
 # Versions shared by more than one package, set once here and referenced as "catalog:" (or
 # "catalog:native") in the packages' package.json. Bump them here, then run `pnpm install`.
 catalog:
-  "@auth0/auth0-react": 2.30.0
+  "@auth0/auth0-react": 2.31.0
   "@google-cloud/functions-framework": 5.0.5
-  "@trpc/client": 11.29.7
-  "@trpc/server": 11.29.7
-  "@trpc/tanstack-react-query": 11.29.7
+  "@trpc/client": 11.36.3
+  "@trpc/server": 11.36.3
+  "@trpc/tanstack-react-query": 11.36.3
   "@types/luxon": 3.7.6
   "@types/node": 24.19.4
   "@types/react": 19.3.3
