@@ -68,6 +68,7 @@ export type GiftPageProduct = {
   description?: string | null;
   images?: Image[] | null;
   recipient?: {
+    impact_label?: string | null;
     impact?: string | null;
     cta_heading?: string | null;
     cta_text?: string | null;
@@ -303,7 +304,13 @@ const Gift: React.FC<{
             </button>
           </Slide>
 
-          <Impact units={gift.units} unit={unit} impact={impact} innerRef={impactRef} />
+          <Impact
+            units={gift.units}
+            unit={unit}
+            label={recipient?.impact_label}
+            impact={impact}
+            innerRef={impactRef}
+          />
 
           {story.map((chapter, i) => (
             <StoryChapter
@@ -393,9 +400,11 @@ const Slide: React.FC<{
 const Impact: React.FC<{
   units: number;
   unit: string;
+  /** The small text over the number, from Sanity; "Gaven din" when empty */
+  label?: string | null;
   impact: string;
   innerRef?: React.MutableRefObject<HTMLElement | null>;
-}> = ({ units, unit, impact, innerRef }) => {
+}> = ({ units, unit, label, impact, innerRef }) => {
   const perSquare = Math.max(1, Math.ceil(units / MAX_SQUARES));
   const squares = Math.ceil(units / perSquare);
   return (
@@ -403,7 +412,7 @@ const Impact: React.FC<{
       {(visible: boolean) => (
         <div className={styles.split}>
           <div>
-            <span className="detailheader">Gaven din</span>
+            <span className="detailheader">{label?.trim() || "Gaven din"}</span>
             <Counter to={units} start={visible} unit={unit} />
           </div>
           <div>
