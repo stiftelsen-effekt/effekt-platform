@@ -9,6 +9,7 @@ import { ContactInfo } from "./Contact/Contact";
 import { FullImage } from "./FullImage/FullImage";
 import { FullVideo } from "./FullVideo/FullVideo";
 import { HTMLEmbed } from "./HTMLEmbed/HTMLEmbed";
+import { PledgeEmbed } from "./PledgeEmbed/PledgeEmbed";
 import { Links } from "./Links/Links";
 import { NormalImage } from "./NormalImage/NormalImage";
 import { Paragraph } from "./Paragraph/Paragraph";
@@ -200,6 +201,8 @@ export const SectionBlockContentRenderer: React.FC<{ blocks: any }> = ({ blocks 
                 locale={stegaClean(block.locale)}
               ></NewsletterSignup>
             );
+          case "pledgeembed":
+            return <PledgeEmbed key={block._key || block._id} embedUrl={block.embed_url} />;
           case "htmlembed":
             return (
               <HTMLEmbed

@@ -77,6 +77,7 @@ export default defineType({
         { type: "philantropicteaser" },
         { type: "resultsteaser" },
         { type: "htmlembed" },
+        { type: "pledgeembed" },
         { type: "teasers" },
         { type: "interventionwidget" },
         { type: "taxdeductionwidget" },

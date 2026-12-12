@@ -30,6 +30,7 @@ import articleheader from "./types/articleheader";
 import normalimage from "./types/normalimage";
 import fullvideo from "./types/fullvideo";
 import htmlembed from "./types/htmlembed";
+import pledgeembed from "./types/pledgeembed";
 import donationwidget from "./types/donationwidget";
 import quote from "./types/quote";
 import citation from "./types/citation";
@@ -148,6 +149,7 @@ export const types = [
   fullvideo,
   newslettersignup,
   htmlembed,
+  pledgeembed,
   donationwidget,
   quote,
   resultsteaser,
