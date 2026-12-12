@@ -12,23 +12,30 @@
   }
 
   .header {
+    font-size: 1rem;
+    line-height: normal;
+  }
+
+  .toggle {
     display: flex;
     justify-content: space-between;
     cursor: pointer;
     flex-direction: row;
     align-items: center;
+    width: 100%;
     padding: 1rem 0;
     border-top: 1px solid var(--primary);
+    font: inherit;
+    text-align: left;
 
-    h2 {
-      font-size: 1rem;
-      margin: 0;
-      line-height: normal;
+    &:focus-visible {
+      outline: 2px solid var(--primary);
     }
 
     span {
       display: inline-block;
       transition: all 200ms;
+      font-family: "ESKlarheitGrotesk", sans-serif;
     }
   }
 
