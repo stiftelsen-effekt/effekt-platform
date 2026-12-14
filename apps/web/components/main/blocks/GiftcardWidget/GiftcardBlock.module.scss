@@ -54,20 +54,28 @@
     gap: 2rem;
   }
 
-  // One row of pictures that scrolls sideways, large one first
+  // One row of pictures that scrolls sideways, large one first. A plain row (not row-reverse):
+  // a reversed row overflows on its start side, which the browser can't scroll to.
   .gallery {
     display: flex;
-    flex-direction: row-reverse;
-    justify-content: flex-end;
     gap: 0.75rem;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
+  // The small pictures join the row directly
   .galleryside {
-    display: flex;
-    flex-direction: row-reverse;
-    gap: 0.75rem;
+    display: contents;
+  }
+
+  .gallerymain {
+    order: -1;
   }
 
   .gallerymain,
