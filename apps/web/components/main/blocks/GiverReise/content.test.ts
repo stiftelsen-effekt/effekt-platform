@@ -129,6 +129,16 @@ describe("the steps", () => {
     expect(offeredOptions(heart, withoutMc).map((o) => o.id)).toContain("hjerte-malaria");
   });
 
+  it("skips the questions about animals and climate when the widget has no organization there", () => {
+    const healthOnly = ORG_KEYS.filter((o) => ORG_CAUSE[o] === "health");
+    const ids = activeSteps({}, healthOnly).map((s) => s.id);
+    expect(ids).not.toContain("dyr");
+    expect(ids).not.toContain("klima");
+    expect(activeSteps({}).map((s) => s.id)).toContain("klima");
+    // Answers given there earlier don't count
+    expect(effectsOf({ dyr: ["dyr-like-mye"] }, healthOnly).some((e) => e.causes)).toBe(false);
+  });
+
   it("has unique option ids", () => {
     const all = STEPS.flatMap(optionsOf).map((o) => o.id);
     expect(new Set(all).size).toBe(all.length);

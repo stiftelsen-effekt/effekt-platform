@@ -148,6 +148,8 @@ Prototypen sender anonyme Plausible-hendelser: `GiverReiseStep` (steg-id, én ga
 
 ## Endringer 14. desember
 
+- **Funnet på forhåndsvisningen:** Produksjons-API-et tar i dag bare imot gaver til global helse (AMF, Malaria Consortium, Helen Keller, New Incentives, GiveDirectly og GiveWell-fondene). Dyrevelferd og klima finnes ikke der, og CATF og GiveDirectly Moms and Babies er inaktive. Testdataene viste noe annet. Quizen hopper nå over spørsmålene om dyr og klima når widgeten ikke har organisasjoner der, og hjertesaken «Mødre og nyfødte» vises ikke. Skal quizen ha med dyr og klima, må de organisasjonene inn i widgeten først.
+
 - «Forskjell»-steget sier ikke lenger «100 ganger», siden ingen kan si det sikkert. Steget spør i stedet hva som betyr mest for hvor mye godt en gave gjør (lav administrasjon, stor og kjent, eller tiltaket). Svaret forklarer at folk undervurderer forskjellene, at ekspertene mener de er langt større, og at nøyaktig hvor store de er, er usikkert (Caviola mfl. 2014 og 2020).
 - Videoplassen i Amina-steget er fjernet. Historien er ren tekst, og svaret på prisspørsmålet viser et foto fra Malaria Consortiums arbeid som nettsiden allerede bruker.
 - Quizen foreslår bare organisasjoner widgeten tar imot gaver til, og sender standardfordelinger som «Smart fordeling» (se «Overlevering til donasjonswidgeten»). Hele veien fra quiz til registrert gave er testet for fast avtale (ny giver) og engangsgave (eksisterende giver).

@@ -1,4 +1,11 @@
-import type { Effects, OrgKey, ValueKey } from "./model";
+import {
+  ORG_CAUSE,
+  ORG_KEYS,
+  type CauseKey,
+  type Effects,
+  type OrgKey,
+  type ValueKey,
+} from "./model";
 
 /**
  * Giverreisen: the texts of the quiz, and the points each answer gives (see model.ts).
@@ -47,6 +54,8 @@ type StepBase = {
   body?: string[];
   /** Left out for an efficiency seeker, whose split does not depend on it */
   skipWhenEfficient?: boolean;
+  /** Only asked when the donation widget takes donations for an organization in this cause area */
+  cause?: CauseKey;
 };
 
 type Story = { beats: string[]; note?: string };
@@ -246,9 +255,7 @@ export const STEPS: Step[] = [
     kind: "choice",
     eyebrow: "Din hjertesak",
     title: "Er det noe du brenner spesielt for?",
-    body: [
-      "Alle alternativene er tiltak på topplista vår. Dyr og klima kommer vi tilbake til om litt.",
-    ],
+    body: ["Alle alternativene er tiltak på topplista vår."],
     maxSelect: 1,
     options: [
       {
@@ -353,6 +360,7 @@ export const STEPS: Step[] = [
   {
     id: "dyr",
     kind: "choice",
+    cause: "animals",
     eyebrow: "Hvem teller?",
     title: "Hvor mye vekt vil du gi dyrs lidelse i givingen din?",
     body: [
@@ -389,6 +397,7 @@ export const STEPS: Step[] = [
   {
     id: "klima",
     kind: "choice",
+    cause: "climate",
     eyebrow: "Framtiden",
     title: "Hvor viktig er klima for deg i givingen?",
     body: [
@@ -418,9 +427,16 @@ export type Answers = Record<string, string[]>;
 export const isEfficient = (answers: Answers) =>
   (answers[HEART_STEP] ?? []).includes(EFFICIENT_OPTION);
 
-/** The steps this donor goes through, given the answers so far */
-export const activeSteps = (answers: Answers): Step[] =>
-  STEPS.filter((step) => !(step.skipWhenEfficient && isEfficient(answers)));
+/**
+ * The steps this donor goes through, given the answers so far and the organizations the widget
+ * takes donations for: the questions about animals and climate only when it has some there
+ */
+export const activeSteps = (answers: Answers, available: readonly OrgKey[] = ORG_KEYS): Step[] =>
+  STEPS.filter(
+    (step) =>
+      !(step.skipWhenEfficient && isEfficient(answers)) &&
+      (!step.cause || available.some((org) => ORG_CAUSE[org] === step.cause)),
+  );
 
 export const optionsOf = (step: Step): Option[] =>
   step.kind === "dilemma" ? step.pairs.flatMap((p) => [p.a, p.b]) : step.options;
@@ -438,8 +454,8 @@ export const offeredOptions = (
   );
 
 /** The effects of every chosen option, in the order of the steps (skipped steps do not count) */
-export const effectsOf = (answers: Answers): Effects[] =>
-  activeSteps(answers).flatMap((step) => {
+export const effectsOf = (answers: Answers, available: readonly OrgKey[] = ORG_KEYS): Effects[] =>
+  activeSteps(answers, available).flatMap((step) => {
     const chosen = answers[step.id] ?? [];
     const options = optionsOf(step);
     return chosen

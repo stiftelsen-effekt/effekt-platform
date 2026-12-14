@@ -53,11 +53,11 @@ export const GiverReise: React.FC = () => {
   const revealRef = useRef<HTMLDivElement>(null);
 
   // The efficiency seeker skips the steps that only pick organizations
-  const steps = useMemo(() => activeSteps(answers), [answers]);
-  const effects = useMemo(() => effectsOf(answers), [answers]);
-  const scores = useMemo(() => scoreAnswers(effects), [effects]);
-  // Only organizations the donation widget takes donations for
+  // Only organizations the donation widget takes donations for, and only questions about them
   const { options: widget, status: widgetStatus } = useWidgetOptions();
+  const steps = useMemo(() => activeSteps(answers, widget.available), [answers, widget]);
+  const effects = useMemo(() => effectsOf(answers, widget.available), [answers, widget]);
+  const scores = useMemo(() => scoreAnswers(effects), [effects]);
   const suggestion = useMemo(() => recommend(scores, widget.available), [scores, widget]);
 
   const go = (next: typeof phase) => {
