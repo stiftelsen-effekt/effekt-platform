@@ -109,6 +109,25 @@ const query = groq`
 }
 `;
 
+/**
+ * Giverreisen (prototype): adds the quiz under "Hvordan gi" in the menu, after the first item, so
+ * it can be tested locally without changing the menu in the shared Sanity dataset. If the quiz
+ * goes further, the menu item belongs in Sanity and this function goes away.
+ */
+const addGiverReiseNavItem = (navigation: MainNavbarItem[] | undefined) => {
+  const group = navigation?.find(
+    (item): item is MainNavbarGroup =>
+      item._type === "navgroup" && item.title?.trim().toLowerCase() === "hvordan gi",
+  );
+  if (!group || group.items.some((item) => item.slug === "giverreisen")) return;
+  group.items.splice(1, 0, {
+    _type: "navitem",
+    _key: "giverreisen",
+    title: "Finn din fordeling",
+    slug: "giverreisen",
+  });
+};
+
 export const Navbar = withStaticProps(
   async ({
     dashboard,
@@ -121,6 +140,7 @@ export const Navbar = withStaticProps(
   }) => {
     // Fetched once per build by the client's build cache (lib/sanity.client.ts)
     const result = await getClient(draftMode ? token : undefined).fetch<NavBarQueryResult>(query);
+    addGiverReiseNavItem(result.settings?.main_navigation);
 
     return {
       dashboard,

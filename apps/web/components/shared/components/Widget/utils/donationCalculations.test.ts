@@ -4,6 +4,7 @@ import {
   calculateOrganizationSharesWithinCauseArea,
   distributeSharesWithRemainder,
   splitAmountByShares,
+  splitPrefilledSum,
   standardShareByOrgId,
 } from "./donationCalculations";
 import { ShareType } from "../types/Enums";
@@ -376,5 +377,26 @@ describe("calculateDonationBreakdown with excluded cause areas", () => {
     expect(breakdown.operationsAmount).toBe(100);
     expect(breakdown.causeAreaAmounts).toEqual({ 1: 900 });
     expect(breakdown.totalAmount).toBe(1000);
+  });
+});
+
+describe("splitPrefilledSum", () => {
+  const distribution = (...shares: number[]) =>
+    shares.map((share, i) => ({ causeAreaId: i + 1, share, organizations: [] }));
+
+  it("splits a sum between several cause areas by their shares, in whole kroner", () => {
+    expect(splitPrefilledSum(distribution(60, 25, 15), 500)).toEqual({ 1: 300, 2: 125, 3: 75 });
+    const uneven = splitPrefilledSum(distribution(34, 33, 33), 100);
+    expect(Object.values(uneven ?? {}).reduce((a, b) => a + b, 0)).toBe(100);
+  });
+
+  it("scales shares that do not add up to 100", () => {
+    expect(splitPrefilledSum(distribution(1, 1), 300)).toEqual({ 1: 150, 2: 150 });
+  });
+
+  it("leaves a single cause area, or a missing sum, to the usual prefill", () => {
+    expect(splitPrefilledSum(distribution(100), 500)).toBeNull();
+    expect(splitPrefilledSum(distribution(50, 50), null)).toBeNull();
+    expect(splitPrefilledSum(distribution(50, 50), 0)).toBeNull();
   });
 });

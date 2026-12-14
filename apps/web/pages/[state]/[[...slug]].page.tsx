@@ -12,6 +12,7 @@ import { ArticlesPage as ArticlesPageData } from "../ArticlesPage";
 import { VippsAgreementPage as VippsAgreementPageData } from "../VippsAgreementPage";
 import { ResultsPage as ResultsPageData } from "../ResultsPage";
 import { FundraiserPage as FundraiserPageData, getFundraiserPagePaths } from "../FundraiserPage";
+import { GiverReisePage as GiverReisePageData, GIVER_REISE_PATH } from "../GiverReisePage";
 import { DonationsPage as DonationsPageData } from "../dashboard/DonationsPage";
 import { AgreementsPage as AgreementsPageData } from "../dashboard/AgreementsPage";
 import { ProfilePage as ProfilePageData } from "../dashboard/ProfilePage";
@@ -33,6 +34,7 @@ enum PageType {
   DonationsPage = "donations",
   ProfilePage = "profile",
   TaxPage = "tax",
+  GiverReisePage = "giverreise",
 }
 
 // Content pages are split out so Min side (and each other) don't load every block type. They are
@@ -46,6 +48,7 @@ const FundraiserPage = dynamic(() => import("../FundraiserPage").then((m) => m.F
 const VippsAgreementPage = dynamic(() =>
   import("../VippsAgreementPage").then((m) => m.VippsAgreementPage),
 );
+const GiverReisePage = dynamic(() => import("../GiverReisePage").then((m) => m.GiverReisePage));
 
 // Min side pages are split out so ordinary content pages don't load them (or Auth0). They are
 // still server-rendered, and Next loads the chunks of rendered ones before hydrating. The
@@ -124,6 +127,8 @@ const Page: React.FC<InferGetStaticPropsType<typeof getStaticProps>> = (props) =
       return <ProfilePage {...(props as any)} />;
     case PageType.TaxPage:
       return <TaxPage {...(props as any)} />;
+    case PageType.GiverReisePage:
+      return <GiverReisePage {...(props as any)} />;
   }
 };
 
@@ -183,6 +188,9 @@ const inferPageTypeFromPath = async (path: string[]) => {
     profilePagePath,
     vippsAnonymousPagePath,
   } = await fetchRouterContext();
+
+  // Giverreisen (prototype) has no page in Sanity, only a fixed path
+  if (compareArrays(path, GIVER_REISE_PATH)) return PageType.GiverReisePage;
 
   const isVippsAgreementPage =
     vippsAgreementPagePath &&
@@ -404,6 +412,17 @@ const getPageStaticProps = async (
         revalidate,
       } as const;
     }
+    case PageType.GiverReisePage: {
+      const props = await GiverReisePageData.getStaticProps({ draftMode, consentState });
+      return {
+        props: {
+          ...props,
+          pageType,
+          consentState,
+        },
+        revalidate,
+      } as const;
+    }
   }
 };
 
@@ -434,6 +453,7 @@ export async function getStaticPaths() {
       ...fundraiserPagePaths,
       ...donationsPageSubpaths,
       ...taxPageSubPaths,
+      GIVER_REISE_PATH,
       ...(Object.values(routerContext).filter((path) => path !== null) as string[][]),
     ],
   );

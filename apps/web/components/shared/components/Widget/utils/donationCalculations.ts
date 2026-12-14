@@ -1,3 +1,4 @@
+import type { PrefilledDistribution } from "../../../../main/layout/WidgetPane/WidgetPane";
 import { CauseArea } from "../types/CauseArea";
 import { ShareType } from "../types/Enums";
 
@@ -336,6 +337,24 @@ export function splitAmountByShares(
     roundAmountsToTotal(exactAmounts, target).map(({ id, amount }) => [id, amount]),
   );
 }
+
+/**
+ * Splits the sum a block opened the widget with between the cause areas of its prefilled
+ * distribution, by their shares (causeAreaId -> kr). Null when there is no sum, or when the
+ * distribution has a single cause area: then the sum goes to that cause area as before.
+ */
+export const splitPrefilledSum = (
+  prefilled: PrefilledDistribution,
+  prefilledSum: number | null,
+): Record<number, number> | null => {
+  if (!prefilledSum || prefilledSum <= 0 || prefilled.length < 2) return null;
+  const totalShare = prefilled.reduce((acc, area) => acc + Math.max(0, area.share), 0);
+  if (totalShare <= 0) return null;
+  const shareByCauseAreaId = Object.fromEntries(
+    prefilled.map((area) => [area.causeAreaId, (Math.max(0, area.share) / totalShare) * 100]),
+  );
+  return splitAmountByShares(Math.round(prefilledSum), shareByCauseAreaId);
+};
 
 /** A cause area's standard split as orgId -> percentage share */
 export const standardShareByOrgId = (causeArea: CauseArea): Record<number, number> =>

@@ -8,6 +8,8 @@ import {
   setCauseAreaSelection,
   setOrgAmount,
   setPrefilledShares,
+  setCauseAreaAmount,
+  setSmartDistributionTotal,
   prefillReferralCode,
   prefillActions,
 } from "../store/actions";
@@ -24,7 +26,7 @@ import {
   getStoredReferralCode,
   storeReferralCode,
 } from "../../../../../util/referralCode";
-import { splitAmountByShares } from "../utils/donationCalculations";
+import { splitAmountByShares, splitPrefilledSum } from "../utils/donationCalculations";
 
 type WidgetDispatch = WidgetStore["dispatch"];
 
@@ -104,6 +106,13 @@ export const usePrefilledDistribution = ({
         prefilledCauseAreas.some((prefilledArea) => prefilledArea.id === causeArea.id),
     );
 
+    // A sum given with a distribution over several cause areas (Giverreisen) is split between
+    // them by their shares here, and usePrefilledSum leaves it out of the shared pot
+    const sumByCauseAreaId = inline
+      ? null
+      : splitPrefilledSum(prefilled, widgetContext.prefilledSum);
+    if (sumByCauseAreaId) dispatch(setSmartDistributionTotal(0));
+
     if (visibleCauseAreas.length > 1 && prefilledCauseAreas.length > 0) {
       const singlePrefilledCauseArea =
         prefilledCauseAreas.length === 1 ? prefilledCauseAreas[0] : undefined;
@@ -122,7 +131,9 @@ export const usePrefilledDistribution = ({
       );
 
       if (prefilledCauseArea) {
-        const causeAreaAmount = causeAreaAmounts[causeArea.id] || 0;
+        const splitAmount = sumByCauseAreaId?.[causeArea.id];
+        if (splitAmount !== undefined) dispatch(setCauseAreaAmount(causeArea.id, splitAmount));
+        const causeAreaAmount = splitAmount ?? (causeAreaAmounts[causeArea.id] || 0);
         const sharesByOrgId = handlePrefilledCauseArea(
           dispatch,
           causeArea,
@@ -179,7 +190,12 @@ export const usePrefilledSum = ({
     if (inline || !causeAreas || causeAreas.length === 0) return;
     if (!widgetContext.open || appliedFor.current === widgetContext) return;
     appliedFor.current = widgetContext;
-    for (const action of prefillActions(widgetContext)) dispatch(action);
+    // usePrefilledDistribution has already split a sum given with several cause areas
+    const prefilledSum =
+      splitPrefilledSum(widgetContext.prefilled ?? [], widgetContext.prefilledSum) === null
+        ? widgetContext.prefilledSum
+        : null;
+    for (const action of prefillActions({ ...widgetContext, prefilledSum })) dispatch(action);
   }, [inline, causeAreas, widgetContext, dispatch]);
 };
 
