@@ -8,6 +8,7 @@ import {
   countMessage,
   defaultSendDate,
   fillGiftcardText,
+  fillPriceLabel,
   formatOsloDateTime,
   giftcardErrorMessage,
   giftcardTotal,
@@ -208,5 +209,26 @@ describe("giftcardErrorMessage", () => {
     expect(giftcardErrorMessage({ httpStatus: 500, message: "Internal server error" }).text).toBe(
       GIFTCARD_ERROR_TEXT,
     );
+  });
+});
+
+describe("fillPriceLabel", () => {
+  it("puts the price per unit in place of {pris}", () => {
+    expect(fillPriceLabel("{pris} per barn", 100)).toBe("100 kr per barn");
+    // nb-NO groups thousands with a no-break space
+    expect(fillPriceLabel("Fra {pris}, {pris} per nett", 1250.5)?.replace(/\s/g, " ")).toBe(
+      "Fra 1 250,50 kr, 1 250,50 kr per nett",
+    );
+  });
+
+  it("keeps a label without {pris} as written, also before the price has loaded", () => {
+    expect(fillPriceLabel("Et barn beskyttet", undefined)).toBe("Et barn beskyttet");
+  });
+
+  it("shows nothing while the price is missing, or for an empty label", () => {
+    expect(fillPriceLabel("{pris} per barn", undefined)).toBeNull();
+    expect(fillPriceLabel("{pris} per barn", null)).toBeNull();
+    expect(fillPriceLabel("  ", 100)).toBeNull();
+    expect(fillPriceLabel(null, 100)).toBeNull();
   });
 });

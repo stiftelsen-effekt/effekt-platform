@@ -254,6 +254,52 @@ describe("tRPC giftcards router (admin)", () => {
     );
   });
 
+  it("lists the products with their price per unit as a decimal string", async () => {
+    vi.spyOn(DAO, "query").mockResolvedValueOnce([
+      [
+        { slug: "malaria", name: "Malaria", active: 1, unitPrice: "100.00", unitSingular: "barn" },
+        { slug: "old", name: "Old", active: 0, unitPrice: "45.50", unitSingular: "nett" },
+      ],
+      [],
+    ] as any);
+    expect(await admin().products()).toStrictEqual([
+      { slug: "malaria", name: "Malaria", active: true, unitPrice: "100.00", unitSingular: "barn" },
+      { slug: "old", name: "Old", active: false, unitPrice: "45.50", unitSingular: "nett" },
+    ]);
+  });
+
+  it("sets a product's price per unit, admins only, and NOT_FOUND for an unknown product", async () => {
+    vi.spyOn(DAO.giftcards, "getProductBySlug").mockResolvedValue(product);
+    const set = vi.spyOn(DAO.giftcards, "setProductUnitPrice").mockResolvedValue(true);
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+
+    expect(await admin().setUnitPrice({ slug: "malaria", unitPrice: 125.5 })).toStrictEqual({
+      slug: "malaria",
+      unitPrice: "125.50",
+    });
+    expect(set).toHaveBeenCalledWith("malaria", 125.5);
+    expect(info).toHaveBeenCalledWith(
+      "Gift card product malaria: price per unit 100.00 → 125.50 by auth0|admin",
+    );
+
+    for (const unitPrice of [0, -5, 10.005, 2_000_000]) {
+      await expectTrpcError(admin().setUnitPrice({ slug: "malaria", unitPrice }), "BAD_REQUEST");
+    }
+    await expectTrpcError(
+      callerWith(["read:profile"]).giftcards.setUnitPrice({ slug: "malaria", unitPrice: 1 }),
+      "FORBIDDEN",
+    );
+    expect(set).toHaveBeenCalledTimes(1);
+
+    vi.spyOn(DAO.giftcards, "getProductBySlug").mockResolvedValue(null);
+    await expectTrpcError(
+      admin().setUnitPrice({ slug: "nope", unitPrice: 1 }),
+      "NOT_FOUND",
+      "No such gift card product",
+    );
+    expect(set).toHaveBeenCalledTimes(1);
+  });
+
   it("summarises counts per status and SMS gift cards waiting to be sent", async () => {
     vi.spyOn(DAO.giftcards, "countByStatus").mockResolvedValue({
       byStatus: { pending: 1, paid: 3, sending: 0, sent: 5, failed: 1, cancelled: 2 },
@@ -273,6 +319,17 @@ describe("tRPC giftcards router (admin)", () => {
 
 describe("DAO giftcards (admin)", () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it("stores the price per unit with two decimals, by slug", async () => {
+    const query = vi.spyOn(DAO, "query").mockResolvedValue([{ affectedRows: 1 }, []] as any);
+    expect(await DAO.giftcards.setProductUnitPrice("malaria", 125.5)).toBe(true);
+    expect(query).toHaveBeenCalledWith(
+      "UPDATE Giftcard_products SET Unit_price = ? WHERE Slug = ?",
+      ["125.50", "malaria"],
+    );
+    query.mockResolvedValue([{ affectedRows: 0 }, []] as any);
+    expect(await DAO.giftcards.setProductUnitPrice("nope", 1)).toBe(false);
+  });
 
   it("status changes are conditional on the status, so they can't race the sender", async () => {
     const query = vi.spyOn(DAO, "query").mockResolvedValue([{ affectedRows: 1 }, []] as any);

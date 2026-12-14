@@ -117,6 +117,21 @@ export const formatKroner = (amount: number): string =>
     maximumFractionDigits: 2,
   }).format(amount)} kr`;
 
+/**
+ * The product's price label with {pris} replaced by the price per unit from the API ("{pris} per
+ * barn" → "100 kr per barn"), so it always matches what is charged. Null while the price is not
+ * loaded (or the label is empty), so a wrong or half-filled label is never shown.
+ */
+export const fillPriceLabel = (
+  label: string | null | undefined,
+  unitPrice: number | null | undefined,
+): string | null => {
+  if (!label?.trim()) return null;
+  if (!label.includes("{pris}")) return label;
+  if (unitPrice == null) return null;
+  return label.replace(/\{pris\}/g, formatKroner(unitPrice));
+};
+
 export type GiftcardFormState = {
   delivery: GiftcardDelivery;
   units: number | null;

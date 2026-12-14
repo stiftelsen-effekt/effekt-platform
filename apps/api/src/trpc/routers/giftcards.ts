@@ -4,7 +4,12 @@ import type { GiftcardAdminRow, GiftcardStatus } from "../../custom_modules/DAO_
 import { certificateUrl, SEND_AT_MAX_AHEAD_MS } from "../../custom_modules/giftcards/service";
 import { giftcardLink, maskPhone, renderGiftcardSms } from "../../custom_modules/giftcards/text";
 import { adminIdentity } from "../identity";
-import { giftcardIdInput, giftcardRescheduleInput, giftcardsListInput } from "../schemas/giftcards";
+import {
+  giftcardIdInput,
+  giftcardRescheduleInput,
+  giftcardsListInput,
+  giftcardUnitPriceInput,
+} from "../schemas/giftcards";
 import { adminProcedure, router } from "../trpc";
 
 const config = require("../../config.js");
@@ -71,12 +76,39 @@ export const giftcardsRouter = router({
     return { ...counts.byStatus, waiting: counts.waiting };
   }),
 
-  /** Every active and inactive product, for the filter */
+  /** Every active and inactive product, for the filter and the price per unit */
   products: adminProcedure.query(async () => {
-    const [rows] = await DAO.query<{ slug: string; name: string; active: number }[]>(
-      `SELECT Slug AS slug, Name AS name, Active AS active FROM Giftcard_products ORDER BY ID`,
+    const [rows] = await DAO.query<
+      { slug: string; name: string; active: number; unitPrice: string; unitSingular: string }[]
+    >(
+      `SELECT Slug AS slug, Name AS name, Active AS active, Unit_price AS unitPrice,
+         Unit_singular AS unitSingular
+       FROM Giftcard_products ORDER BY ID`,
     );
-    return rows.map((r) => ({ slug: r.slug, name: r.name, active: Boolean(r.active) }));
+    return rows.map((r) => ({
+      slug: r.slug,
+      name: r.name,
+      active: Boolean(r.active),
+      /** Kroner as a decimal string, like every admin amount */
+      unitPrice: String(r.unitPrice),
+      unitSingular: r.unitSingular,
+    }));
+  }),
+
+  /**
+   * A new price per unit for a product. The website's total and the {pris} in its price label
+   * follow at once; gift cards already bought keep the amount they were bought for.
+   */
+  setUnitPrice: adminProcedure.input(giftcardUnitPriceInput).mutation(async ({ ctx, input }) => {
+    const before = await DAO.giftcards.getProductBySlug(input.slug);
+    if (!before || !(await DAO.giftcards.setProductUnitPrice(input.slug, input.unitPrice))) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "No such gift card product" });
+    }
+    console.info(
+      `Gift card product ${input.slug}: price per unit ${before.unitPrice.toFixed(2)} → ` +
+        `${input.unitPrice.toFixed(2)} by ${adminIdentity(ctx.auth)}`,
+    );
+    return { slug: input.slug, unitPrice: input.unitPrice.toFixed(2) };
   }),
 
   get: adminProcedure.input(giftcardIdInput).query(async ({ input }) => {
