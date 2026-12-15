@@ -1,5 +1,6 @@
 import { groq } from "next-sanity";
 import { pageBannersContentQuery } from "../_queries";
+import styles from "../components/main/blocks/GiverReise/GiverReise.module.scss";
 import { GiverReise } from "../components/main/blocks/GiverReise/GiverReise";
 import { INTRO } from "../components/main/blocks/GiverReise/content";
 import { PageHeader } from "../components/main/layout/PageHeader/PageHeader";
@@ -69,11 +70,14 @@ export const GiverReisePage = withStaticProps(
         {draftMode ? <PreviewNavbar {...navbar} /> : <Navbar {...navbar} />}
       </MainHeader>
 
-      <PageHeader
-        title="Gi med hjerte og hode."
-        inngress={`${INTRO.question}\n${INTRO.lead}`}
-        layout="hero"
-      />
+      {/* Tighter than the hero elsewhere: the journey starts right below the introduction */}
+      <div className={styles.pageHeader}>
+        <PageHeader
+          title="Gi med hjerte og hode."
+          inngress={`${INTRO.question}\n${INTRO.lead}`}
+          layout="hero"
+        />
+      </div>
 
       <SectionContainer nodivider>
         <GiverReise />

@@ -699,3 +699,21 @@
     animation: none;
   }
 }
+
+// The page header on /giverreisen (pages/GiverReisePage.tsx): no tall hero box, so the journey
+// starts right below the introduction, and the introduction wraps at a readable width
+// (!important: PageHeader's hero rules use three classes; this is a prototype-only override)
+.pageHeader {
+  width: 100%;
+
+  > section {
+    min-height: 0 !important;
+    padding-bottom: 0 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  :global(.inngress) {
+    max-width: 760px !important;
+    margin-bottom: 0 !important;
+  }
+}
