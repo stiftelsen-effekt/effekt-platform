@@ -254,6 +254,13 @@ test("tax deduction: control figures, deviation lists without national IDs, year
   await page.getByLabel("Search donors").fill("#40");
   await expect(without.getByRole("row", { name: /#40/ })).toBeVisible();
   await page.getByLabel("Search donors").fill("");
+  // Only donors with at least the amount, so the largest can be ticked and sent to first
+  await page.getByLabel("At least").fill("4 000");
+  await expect(without.getByRole("row")).toHaveCount(3);
+  await expect(without.getByRole("row", { name: /#1464/ })).toBeVisible();
+  await expect(without.getByRole("row", { name: /#30/ })).toBeVisible();
+  await page.getByLabel("At least").fill("");
+  await expect(without.getByRole("row")).toHaveCount(5);
   const duplicates = page.getByRole("table", { name: "Possible duplicate donors" });
   await expect(duplicates.getByRole("link", { name: "#10" })).toBeVisible();
   await expect(duplicates.getByRole("link", { name: "#11" })).toBeVisible();
@@ -363,9 +370,13 @@ test("tax deduction: ticked donors move to Left out and back", async ({ page }) 
     .poll(() => calls.status?.[1])
     .toEqual({ year: thisYear, donorIds: [30], status: "notice" });
 
-  // Ticked donors in Gets the notice can get the notice alone
+  // Ticked donors in Gets the notice can get the notice alone; "At least" narrows what
+  // "select all" ticks
   await page.getByRole("radio", { name: "Gets the notice (1)" }).click();
-  await without.getByRole("row", { name: /#20/ }).getByRole("checkbox").click();
+  await page.getByLabel("At least").fill("5000");
+  await expect(without.getByRole("row", { name: /#20/ })).toHaveCount(0);
+  await page.getByLabel("At least").fill("1000");
+  await without.getByRole("checkbox", { name: /select all/i }).click();
   await page.getByRole("button", { name: "Send notice to ticked" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("1 ticked donor");

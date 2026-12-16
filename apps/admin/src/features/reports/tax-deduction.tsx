@@ -416,6 +416,15 @@ const withoutColumns = withoutCol.columns([
 ]);
 
 /**
+ * The "At least" amount in whole kroner (spaces allowed, "5 000"), or null when empty or not a
+ * number. Only narrows the list: the notice's own minimum still applies.
+ */
+const amountFloor = (text: string) => {
+  const digits = text.replace(/\s/g, "");
+  return /^\d+$/.test(digits) ? Number(digits) : null;
+};
+
+/**
  * Name, email or donor ID, for finding e.g. a student association's fundraiser, or a company
  * address, in a long list
  */
@@ -432,6 +441,7 @@ const matches = (row: WithoutRow, search: string) => {
 function WithoutTaxUnit({ overview }: { overview: Overview }) {
   const [filter, setFilter] = useState<NoticeFilter>("notice");
   const [search, setSearch] = useState("");
+  const [atLeast, setAtLeast] = useState("");
   const [selection, setSelection] = useState<RowSelectionState>({});
   const all = overview.withoutTaxUnit;
   const byStatus = {
@@ -441,7 +451,10 @@ function WithoutTaxUnit({ overview }: { overview: Overview }) {
     all,
   };
   const remindable = byStatus.sent.filter((row) => row.canRemind);
-  const rows = byStatus[filter].filter((row) => matches(row, search));
+  const floor = amountFloor(atLeast);
+  const rows = byStatus[filter].filter(
+    (row) => matches(row, search) && (floor === null || Number(row.donationsSum) >= floor),
+  );
   const selectable = filter !== "all";
   const min = <Money value={String(overview.minSum)} precision="whole" />;
   return (
@@ -461,7 +474,8 @@ function WithoutTaxUnit({ overview }: { overview: Overview }) {
           </p>
           <p className="mt-2">
             Tick donors and move them to “Left out” to skip them, for example a student
-            association's fundraiser, or send the notice to the ticked donors only. Donors who get
+            association's fundraiser, or send the notice to the ticked donors only. To send to the
+            largest first, fill in “At least”, tick them all and send to the ticked. Donors who get
             the notice move to “Sent”, so a later round only goes to the rest. A reminder goes to
             donors in “Sent” who still have no tax unit. All of it is saved for everyone.
           </p>
@@ -513,6 +527,21 @@ function WithoutTaxUnit({ overview }: { overview: Overview }) {
               setSelection({});
             }}
           />
+          <div className="flex items-center gap-2">
+            <Label htmlFor="without-at-least">At least</Label>
+            <Input
+              id="without-at-least"
+              inputMode="numeric"
+              placeholder={String(overview.minSum)}
+              className="w-28"
+              value={atLeast}
+              onChange={(event) => {
+                setAtLeast(event.target.value);
+                setSelection({});
+              }}
+            />
+            <span className="text-sm text-muted-foreground">kr</span>
+          </div>
           <p className="text-sm text-muted-foreground">
             {plural(rows.length, "donor")},{" "}
             <Money value={sumMoney(rows.map((row) => row.donationsSum))} /> without tax unit.
@@ -549,7 +578,11 @@ function WithoutTaxUnit({ overview }: { overview: Overview }) {
             empty={
               <EmptyState
                 size="sm"
-                title={search.trim() ? "No donor matches the search" : "No donor in this list"}
+                title={
+                  search.trim() || floor !== null
+                    ? "No donor matches the search"
+                    : "No donor in this list"
+                }
               />
             }
           />
