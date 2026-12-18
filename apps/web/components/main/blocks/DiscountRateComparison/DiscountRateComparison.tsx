@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EffektSliderStdv } from "../../../shared/components/EffektSliderSdv/EffektSliderStdv";
 import { discountRateSensitivitiesInterventions } from "./data";
-import * as Plot from "@observablehq/plot";
+import { loadPlot } from "../../../../util/loadPlot";
 import { useDebouncedCallback } from "use-debounce";
 import styles from "./DiscountRateComparison.module.scss";
 
@@ -17,7 +17,8 @@ export const DiscountRateComparison: React.FC<{ min: number; max: number }> = ({
   }, [discountRate, min, max]);
 
   const drawGraph = useCallback(
-    (data: { intervention: string; runningAverage: number }[]) => {
+    async (data: { intervention: string; runningAverage: number }[]) => {
+      const Plot = await loadPlot();
       if (graphRef.current) {
         const width = graphRef.current.getBoundingClientRect().width;
         const height = graphRef.current.getBoundingClientRect().height;

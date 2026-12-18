@@ -2,7 +2,7 @@ import styles from "./EffektSliderStdv.module.scss";
 import Draggable from "react-draggable";
 import { RefObject, useEffect, useRef, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
-import * as Plot from "@observablehq/plot";
+import { loadPlot } from "../../../../util/loadPlot";
 import { meanFromTrackClick } from "./meanFromTrackClick";
 
 /**
@@ -227,7 +227,10 @@ const drawGraph = async (
   max: number,
   discountRate: { mean: number; stdv: number },
 ) => {
-  const { pdf } = await import("@stdlib/stats-base-dists-truncated-normal");
+  const [{ pdf }, Plot] = await Promise.all([
+    import("@stdlib/stats-base-dists-truncated-normal"),
+    loadPlot(),
+  ]);
 
   const data = Array.from(Array(101)).map((_, i) => {
     const pct = i * 0.08;

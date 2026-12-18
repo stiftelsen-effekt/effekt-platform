@@ -40,6 +40,9 @@ import { WealthCalculator } from "./WealthCalculator/WealthCalculator";
 import { PhilantropicTeaser } from "./PhilantropicTeaser/PhilantropicTeaser";
 import { stegaClean } from "@sanity/client/stega";
 import dynamic from "next/dynamic";
+// Not loaded with next/dynamic: their chunks were not ready at hydration (see util/loadPlot.ts)
+import { DiscountRateComparison } from "./DiscountRateComparison/DiscountRateComparison";
+import { ITNCoverage } from "./ITNCoverage/ITNCoverage";
 import { PlausibleRevenueTracker } from "./PlausibleRevenueTracker/PlausibleRevenueTracker";
 import { OpenDistributionButton } from "./OpenDistributionButton/OpenDistributionButton";
 import { Fundraiserchart, Opendistributionbutton } from "../../../studio/sanity.types";
@@ -60,14 +63,6 @@ const WealthCalculatorTeaser = dynamic(() =>
   import("./WealthCalculatorTeaser/WealthCalculatorTeaser").then(
     (mod) => mod.WealthCalculatorTeaser,
   ),
-);
-const DiscountRateComparison = dynamic(() =>
-  import("./DiscountRateComparison/DiscountRateComparison").then(
-    (mod) => mod.DiscountRateComparison,
-  ),
-);
-const ITNCoverage = dynamic(() =>
-  import("./ITNCoverage/ITNCoverage").then((mod) => mod.ITNCoverage),
 );
 
 export const BlockContentRenderer: React.FC<{ content: any }> = ({ content }) => {
