@@ -70,8 +70,18 @@ overrides:
   # Remove each line once the parent ships a fixed range.
   # @prisma/config pins effect 3.20.0 (GHSA-7589-6fvf-x4pw, ReDoS, fixed in 3.22.1)
   "@prisma/config>effect": ^3.22.1
-  # @oclif/core 4 (via @sanity/cli) wants minimatch ^10 (GHSA-g3hv-75wg-m249, fixed in 11.0.1)
-  "@oclif/core>minimatch": ^11.0.1
+  # @oclif/core 4 (via @sanity/cli) wants minimatch ^10 (GHSA-g3hv-75wg-m249, fixed in 11.0.1;
+  # CVE-2026-141514, prototype pollution, fixed in 11.0.10)
+  "@oclif/core>minimatch": ^11.0.10
+  # ws < 7.5.14 / < 8.23.0 answers Ping floods without bound (CVE-2026-140009). chrome-remote-interface
+  # pins ws 7; @module-federation/dts-plugin and isomorphic-ws resolve an older ws 8.
+  ws@>=7 <7.5.14: ^7.5.14
+  ws@>=8 <8.23.0: ^8.23.1
+  # semver resource exhaustion (CVE-2026-137201), fixed in 5.7.3, 6.3.2 and 7.8.6. make-dir pins
+  # semver 5, Babel semver 6, normalize-package-data an older 7.
+  semver@>=5 <5.7.3: ^5.7.3
+  semver@>=6 <6.3.2: ^6.3.2
+  semver@>=7 <7.8.6: ^7.8.6
   # cloudevents wants uuid ^8 (GHSA-w5hq-g745-h8pq, fixed in 11.1.1). It only calls v4, which the
   # advisory does not affect, so this only clears the alert.
   cloudevents>uuid: ^11.1.1

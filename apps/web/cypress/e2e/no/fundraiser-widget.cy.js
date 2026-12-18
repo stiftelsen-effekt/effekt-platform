@@ -345,7 +345,7 @@ describe("Fundraiser header layout", () => {
     visitFundraiser(SLUGS.default);
     // The header is position: fixed; on fundraiser pages the cover starts right below the
     // spacer, so the header must never extend past it.
-    [390, 1180, 1181, 1470, 1520, 1521, 1710, 1920].forEach((width) => {
+    [390, 1180, 1181, 1280, 1281, 1470, 1520, 1521, 1710, 1920].forEach((width) => {
       cy.viewport(width, 900);
       cy.scrollTo("top");
       cy.get("[data-cy=header-spacer]").then(($spacer) => {
