@@ -79,7 +79,9 @@ const nextConfig: NextConfig = {
                 "https://connect.facebook.net " +
                 "https://www.youtube.com " +
                 "https://*.sanity-cdn.com " +
-                "https://challenges.cloudflare.com",
+                "https://challenges.cloudflare.com " +
+                // Giving What We Can's pledge form embed (PledgeEmbed)
+                "https://www.givingwhatwecan.org",
               // Prevent plugin injection
               "object-src 'none'",
               // Allow for workers to be loaded from self

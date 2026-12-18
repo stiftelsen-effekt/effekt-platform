@@ -29,6 +29,7 @@ export default defineType({
         { type: "blocktables" },
         { type: "newslettersignup" },
         { type: "htmlembed" },
+        { type: "pledgeembed" },
       ],
       options: {
         modal: { type: "dialog", width: "auto" },
