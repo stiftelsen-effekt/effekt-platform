@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import * as Plot from "@observablehq/plot";
+import { loadPlot } from "../../../../util/loadPlot";
 import styles from "./ITNCoverageGraph.module.scss";
 import { useDebouncedCallback } from "use-debounce";
 
@@ -46,7 +46,8 @@ export const ITNCoverageGraph: React.FC<{ year: number }> = ({ year }) => {
     }
   }, [container, debouncedResizeGraph]);
 
-  const drawGraph = useCallback(() => {
+  const drawGraph = useCallback(async () => {
+    const Plot = await loadPlot();
     if (container.current) {
       const interpolated = interpolateData(year, data);
 
