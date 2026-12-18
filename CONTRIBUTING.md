@@ -5,6 +5,7 @@
 Ask the team for these when you start. You create your own account, and then ask
 for that account to be granted access:
 
+- GitHub: write access to this repository, so you can push branches to it
 - Asana: ticket tracking
 - Slack channel: communication
 - Sanity.io: Content management. E.g. if you want to test a new kind of
@@ -12,9 +13,14 @@ for that account to be granted access:
 
 ## Pull requests and CI
 
-Fork the repo and create pull requests toward the main one. Forks can't use
-secrets, so some jobs will be skipped. Someone with permission has to approve
-your CI runs.
+Push a branch to this repository (not a fork) and open a pull request against
+`main`. CI then runs in full: the API checks, the end-to-end tests and the Vercel
+previews all need secrets, and GitHub doesn't give those to pull requests from
+forks. A fork pull request also waits for someone to approve its CI runs.
+
+If Vercel's checks say "Authorization required to deploy", your GitHub account
+isn't in the team's Vercel account yet. Ask the team to add it; it isn't a
+problem with your code.
 
 ## Running the website locally
 
