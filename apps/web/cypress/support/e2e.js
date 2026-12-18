@@ -16,6 +16,7 @@
 // Import commands.js using ES2015 syntax:
 // import "../support/commands";
 import "./commands";
+import "./plausible";
 import "cypress-localstorage-commands";
 import "cypress-fail-fast";
 

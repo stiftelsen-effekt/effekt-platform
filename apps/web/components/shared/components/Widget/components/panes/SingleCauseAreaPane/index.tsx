@@ -26,6 +26,10 @@ import { useAmountCalculation } from "../AmountPane/useAmountCalculation";
 import { AmountContext, SmartDistributionContext } from "../../../types/WidgetProps";
 import { useIsMobile } from "../../../../../../../hooks/useIsMobile";
 import { splitAmountByShares, standardShareByOrgId } from "../../../utils/donationCalculations";
+import {
+  SUBMIT_DONATION_PANE_EVENT,
+  submitDonationPaneProps,
+} from "../../../utils/submitDonationPaneEvent";
 import panes from "../Panes.module.scss";
 import styles from "./SingleCauseAreaPane.module.scss";
 
@@ -388,6 +392,14 @@ export const SingleCauseAreaPane: React.FC<SingleCauseAreaPaneProps> = ({
                   dispatch(setOrgAmount(Number(orgId), trackedOrgAmounts[Number(orgId)] ?? 0));
                 });
               }
+              plausible(SUBMIT_DONATION_PANE_EVENT, {
+                props: submitDonationPaneProps({
+                  recurring,
+                  sum: effectiveTotalAmount,
+                  causeAreaIds: [causeArea.id],
+                  causeAreaDistributionType,
+                }),
+              });
               dispatch(nextPane());
             }}
             data-cy="next-button"
