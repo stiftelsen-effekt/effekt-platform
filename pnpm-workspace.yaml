@@ -13,7 +13,7 @@ catalog:
   "@trpc/server": 11.36.6
   "@trpc/tanstack-react-query": 11.36.6
   "@types/luxon": 3.7.6
-  "@types/node": 24.19.4
+  "@types/node": 24.19.5
   "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
   "@vitest/coverage-v8": 5.1.2
@@ -23,7 +23,7 @@ catalog:
   katex: 0.19.1
   luxon: 3.7.2
   norwegian-workdays: github:stiftelsen-effekt/norwegian-workdays#v1.1.0
-  oxlint: 1.96.0
+  oxlint: 1.97.0
   prettier: 3.10.2
   react: 19.3.1
   react-dom: 19.3.1
