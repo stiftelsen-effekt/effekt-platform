@@ -29,19 +29,52 @@ export const publicMutations = new Set(
  */
 export const publicCachedReads = new Set(["site.impactCosts"]);
 
-const refuseBatch = (res: Parameters<RequestHandler>[1], message: string) =>
+const refuse = (res: Parameters<RequestHandler>[1], message: string) =>
   res.status(400).json({
     error: { message, code: -32600, data: { code: "BAD_REQUEST", httpStatus: 400 } },
   });
 
+const procedureName = /^\w+(\.\w+)*$/;
+
+/**
+ * The procedure names in a request path below /trpc: `/a.b` is one call, `/a.b,c.d` a batch. Null
+ * when the path has any other form (another `/`, an empty name, characters no procedure name has,
+ * invalid URL encoding).
+ *
+ * tRPC's Express adapter is more lenient: it drops a trailing `/` and takes the last segment, so
+ * `/x/a.b/` would run a.b. The guards below decide by procedure name, so they have to read the path
+ * exactly as tRPC does. That holds for paths in this form (tRPC also decodes once and splits on
+ * `,`); every other path is refused by rejectNonCanonicalPaths before the guards and tRPC see it.
+ * The tRPC clients only build paths in this form.
+ */
+export const proceduresOfPath = (path: string): string[] | null => {
+  if (!path.startsWith("/")) return null;
+  let names: string[];
+  try {
+    names = decodeURIComponent(path.slice(1)).split(",");
+  } catch {
+    return null;
+  }
+  return names.every((name) => procedureName.test(name)) ? names : null;
+};
+
+/** Refuses the request paths that proceduresOfPath doesn't read. Mounted before the guards. */
+export const rejectNonCanonicalPaths: RequestHandler = (req, res, next) => {
+  if (!proceduresOfPath(req.path)) {
+    refuse(res, "Invalid tRPC path");
+    return;
+  }
+  next();
+};
+
 export const rejectBatchedWidgetMutations: RequestHandler = (req, res, next) => {
-  const paths = decodeURIComponent(req.path.replace(/^\//, "")).split(",");
+  const paths = proceduresOfPath(req.path) ?? [];
   if (paths.length > 1 && paths.some((path) => publicMutations.has(path))) {
-    refuseBatch(res, "Widget mutations cannot be batched");
+    refuse(res, "Widget mutations cannot be batched");
     return;
   }
   if (paths.length > 1 && paths.some((path) => publicCachedReads.has(path))) {
-    refuseBatch(res, `${paths.find((path) => publicCachedReads.has(path))} cannot be batched`);
+    refuse(res, `${paths.find((path) => publicCachedReads.has(path))} cannot be batched`);
     return;
   }
   next();
@@ -52,17 +85,23 @@ export const rejectBatchedWidgetMutations: RequestHandler = (req, res, next) => 
  * answer to any origin (CORS `*`, server.ts), like the legacy impact API: the Danish and Swedish
  * sites and their previews call site.impactCosts on the Norwegian API. No credentials are sent.
  */
-export const isPublicCachedRead = (path: string) =>
-  path.startsWith("/trpc/") && publicCachedReads.has(decodeURIComponent(path.slice(6)));
+export const isPublicCachedRead = (path: string) => {
+  if (!path.startsWith("/trpc/")) return false;
+  const paths = proceduresOfPath(path.slice(5)) ?? [];
+  return paths.length === 1 && publicCachedReads.has(paths[0]);
+};
 
 /**
- * Runs the limiter for single (unbatched) calls of the public widget mutations
+ * Runs the limiter for single (unbatched) calls of the public widget mutations. A batch that
+ * includes one never gets here (rejectBatchedWidgetMutations).
  */
 const limitPublicMutations =
   (limiter: RequestHandler): RequestHandler =>
   (req, res, next) => {
-    const path = decodeURIComponent(req.path.replace(/^\//, ""));
-    if (req.method === "POST" && publicMutations.has(path)) return limiter(req, res, next);
+    const paths = proceduresOfPath(req.path) ?? [];
+    if (req.method === "POST" && paths.length === 1 && publicMutations.has(paths[0])) {
+      return limiter(req, res, next);
+    }
     next();
   };
 
@@ -81,6 +120,7 @@ export const mountTrpc = (
 
   app.use(
     "/trpc",
+    rejectNonCanonicalPaths,
     rejectBatchedWidgetMutations,
     ...(options.publicMutationLimiter ? [limitPublicMutations(options.publicMutationLimiter)] : []),
     passMultipartBodyToTrpc,
