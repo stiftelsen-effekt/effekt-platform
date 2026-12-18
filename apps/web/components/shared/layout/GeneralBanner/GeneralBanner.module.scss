@@ -1,9 +1,16 @@
+@use "../../../../styles/header-breakpoints" as header;
+
 .container {
   background-color: var(--primary);
   color: var(--secondary);
   text-align: center;
   padding: 6px 0;
   font-size: 0.75rem;
+  /* The header's spacer reserves --header-general-banner-height for the banner, and fundraiser
+     pages start their cover right below it, so a one-line banner must render exactly that tall:
+     a fixed line height (the global one changes with the viewport) and no paragraph margins.
+     Covered by cypress/e2e/no/fundraiser-widget.cy.js */
+  line-height: 26px;
   min-height: var(--header-general-banner-height, auto);
   display: flex;
   align-items: center;
@@ -18,6 +25,10 @@
   align-items: center;
   padding: 0 5vw;
   width: 100%;
+}
+
+.content p {
+  margin: 0;
 }
 
 .content .description {
@@ -57,11 +68,8 @@
   }
 }
 
-@media only screen and (max-width: 1180px) {
-  .content p {
-    margin: 0;
-  }
-
+/* Same breakpoint as the header's compact menu, which sets the banner height to 54px */
+@media only screen and (width <= header.$compact-menu-max-width) {
   .content {
     padding-top: 8px;
     padding-bottom: 8px;

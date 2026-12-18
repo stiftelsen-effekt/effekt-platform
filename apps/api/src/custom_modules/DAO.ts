@@ -157,6 +157,7 @@ export const DAO = {
     retries = 0,
   ): Promise<[SqlResult<T>, mysql.FieldPacket[]]> {
     try {
+      // nosemgrep: javascript.lang.security.audit.sqli.node-mysql-sqli.node-mysql-sqli -- this is the shared query wrapper; callers pass SQL text and bind values through params
       return await (this as typeof DAO).dbPool!.query<any>(query, params);
     } catch (ex) {
       if (retries < 7 && ex.code === "PROTOCOL_CONNECTION_LOST") {

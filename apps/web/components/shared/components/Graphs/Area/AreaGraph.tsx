@@ -1,17 +1,9 @@
 import type * as PlotModule from "@observablehq/plot";
+import { loadPlot } from "../../../../../util/loadPlot";
 import { useCallback, useEffect, useRef } from "react";
 import { getRemInPixels } from "../../../../main/blocks/Paragraph/Citation";
 import { useDebouncedCallback } from "use-debounce";
 import styles from "./AreaGraph.module.scss";
-
-/**
- * Plot (and the d3 modules it pulls in) is only needed to draw the chart,
- * which happens client-side after mount. Load it on first draw so it stays
- * out of the JS every page loads. The server HTML is the same empty container
- * either way, and once loaded, redraws are synchronous apart from a microtask.
- */
-let plotModule: Promise<typeof PlotModule> | undefined;
-const loadPlot = () => (plotModule ??= import("@observablehq/plot"));
 
 const drawChart = (
   Plot: typeof PlotModule,
