@@ -24,10 +24,10 @@ function yearShare(year: number, now = new Date()) {
 }
 
 /**
- * The office screen's year: this year so far against the year's goal, in two bars split like
- * the analysis pipeline (gifts under 100 000 kr, and gifts of 100 000 kr or more). The bars grow
- * in from empty when the screen opens and move up when new money is registered; a faint light
- * runs along them. A thin line marks an even pace through the year. Without a goal for the
+ * The office screen's year: this year so far against the year's goal, in one bar for all gifts
+ * (the API still splits the sum and the goal by gift size; the screen adds them up). The bar
+ * grows in from empty when the screen opens and moves up when new money is registered; a faint
+ * light runs along it. A thin line marks an even pace through the year. Without a goal for the
  * year, just the year so far.
  */
 export function TickerYear({ year }: { year: Year }) {
@@ -49,9 +49,7 @@ export function TickerYear({ year }: { year: Year }) {
     );
   }
 
-  const goalSmall = moneyToNumber(year.goal.small);
-  const goalLarge = moneyToNumber(year.goal.large);
-  const goal = goalSmall + goalLarge;
+  const goal = moneyToNumber(year.goal.small) + moneyToNumber(year.goal.large);
   const pace = yearShare(year.year);
 
   return (
@@ -67,20 +65,7 @@ export function TickerYear({ year }: { year: Year }) {
           of {millions(goal)} · {formatPercent(total / goal, { decimals: 0 })}
         </span>
       </p>
-      <Bar
-        label="Gifts under 100 000 kr"
-        value={small}
-        goal={goalSmall}
-        pace={pace}
-        grown={grown}
-      />
-      <Bar
-        label="Gifts of 100 000 kr or more"
-        value={large}
-        goal={goalLarge}
-        pace={pace}
-        grown={grown}
-      />
+      <Bar label={`${year.year} so far`} value={total} goal={goal} pace={pace} grown={grown} />
     </section>
   );
 }
@@ -100,38 +85,30 @@ function Bar({
 }) {
   const share = goal > 0 ? value / goal : 0;
   return (
-    <div className="grid gap-[0.8vh]">
-      <p className="flex flex-wrap items-baseline justify-between gap-x-[2vw] text-[clamp(0.875rem,1.3vw,2rem)] text-white/80">
-        <span>{label}</span>
-        <span>
-          <span className="font-semibold text-white">{millions(value)}</span> of {millions(goal)}
-        </span>
-      </p>
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={goal}
+      aria-valuenow={Math.round(value)}
+      aria-valuetext={`${millions(value)} of ${millions(goal)}`}
+      className="relative h-[clamp(0.6rem,1.4vh,1.5rem)] overflow-hidden rounded-full bg-white/20"
+    >
       <div
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={goal}
-        aria-valuenow={Math.round(value)}
-        aria-valuetext={`${millions(value)} of ${millions(goal)}`}
-        className="relative h-[clamp(0.6rem,1.4vh,1.5rem)] overflow-hidden rounded-full bg-white/20"
+        data-slot="ticker-bar"
+        className={cn(
+          "relative h-full overflow-hidden rounded-full bg-white motion-safe:transition-[width] motion-safe:duration-[1800ms] motion-safe:ease-out",
+        )}
+        style={{ width: `${(grown ? Math.min(1, share) : 0) * 100}%` }}
       >
-        <div
-          data-slot="ticker-bar"
-          className={cn(
-            "relative h-full overflow-hidden rounded-full bg-white motion-safe:transition-[width] motion-safe:duration-[1800ms] motion-safe:ease-out",
-          )}
-          style={{ width: `${(grown ? Math.min(1, share) : 0) * 100}%` }}
-        >
-          <span className="absolute inset-y-0 -left-1/3 w-1/3 bg-[linear-gradient(90deg,transparent,rgb(0_154_104/0.35),transparent)] motion-safe:animate-ticker-shine" />
-        </div>
-        {/* An even pace through the year */}
-        <span
-          aria-hidden
-          className="absolute inset-y-0 w-[0.2vw] min-w-0.5 bg-white/60"
-          style={{ left: `${pace * 100}%` }}
-        />
+        <span className="absolute inset-y-0 -left-1/3 w-1/3 bg-[linear-gradient(90deg,transparent,rgb(0_154_104/0.35),transparent)] motion-safe:animate-ticker-shine" />
       </div>
+      {/* An even pace through the year */}
+      <span
+        aria-hidden
+        className="absolute inset-y-0 w-[0.2vw] min-w-0.5 bg-white/60"
+        style={{ left: `${pace * 100}%` }}
+      />
     </div>
   );
 }

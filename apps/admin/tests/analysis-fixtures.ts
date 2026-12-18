@@ -1,7 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import { homeTrendsFixture } from "./helpers";
 
-/** This year on the office screen: 22.6 of 78 million kr, split like the analysis pipeline */
+/** This year on the office screen: 22.6 of 78 million kr (the API splits it like the analysis pipeline) */
 export const tickerYearFixture = {
   year: 2026,
   small: "14763184",

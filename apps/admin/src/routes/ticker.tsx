@@ -12,8 +12,8 @@ import { useTRPC } from "@/lib/trpc";
 
 /**
  * The office screen: the money given to the recipients since the start, full screen and without
- * signing in (analysis.ticker is public: the total, and this year against the goal split by gift
- * size, never single gifts or donors). Under it, this year's two bars. Outside /_app, so no
+ * signing in (analysis.ticker is public: the total, and this year against the goal, never
+ * single gifts or donors). Under it, this year in one bar. Outside /_app, so no
  * login, menu or panels. One look whatever the theme: the brand green with the 2026 logo in
  * white, and the butterfly large and faint behind the figure. Asks for new numbers every minute
  * like the overview, and keeps the last figure on screen if a refresh fails.

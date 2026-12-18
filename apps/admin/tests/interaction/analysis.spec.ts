@@ -211,22 +211,23 @@ test("the office screen follows a drop larger than a day's flow down", async ({ 
   expect(await kroner()).toBeLessThan(169_100_000);
 });
 
-test("the office screen shows this year against the goal, split by gift size", async ({ page }) => {
+test("the office screen shows this year against the goal in one bar", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await stubAnalysisApi(page);
   await page.goto("/ticker");
   const year = page.getByRole("region", { name: "2026 against the goal" });
   await expect(year).toContainText("2026 so far: 22,6 mill. kr");
-  await expect(year).toContainText("of 78 mill. kr");
-  const small = year.getByRole("progressbar", { name: "Gifts under 100 000 kr" });
-  await expect(small).toHaveAttribute("aria-valuetext", "14,8 mill. kr of 28 mill. kr");
-  const large = year.getByRole("progressbar", { name: "Gifts of 100 000 kr or more" });
-  await expect(large).toHaveAttribute("aria-valuetext", "7,8 mill. kr of 50 mill. kr");
-  // The bars fill to their share of the goal: 53 % and 16 %
-  const width = (bar: typeof small) =>
-    bar.locator("[data-slot=ticker-bar]").evaluate((el) => (el as HTMLElement).style.width);
-  await expect.poll(() => width(small)).toMatch(/^52\.7/);
-  await expect.poll(() => width(large)).toMatch(/^15\.6/);
+  await expect(year).toContainText("of 78 mill. kr · 29 %");
+  // One bar for all gifts, no split by gift size
+  await expect(year.getByRole("progressbar")).toHaveCount(1);
+  const bar = year.getByRole("progressbar", { name: "2026 so far" });
+  await expect(bar).toHaveAttribute("aria-valuetext", "22,6 mill. kr of 78 mill. kr");
+  // The bar fills to its share of the goal: 29 %
+  await expect
+    .poll(() =>
+      bar.locator("[data-slot=ticker-bar]").evaluate((el) => (el as HTMLElement).style.width),
+    )
+    .toMatch(/^28\.9/);
 });
 
 test("the office screen shows just the year so far without a goal", async ({ page }) => {
