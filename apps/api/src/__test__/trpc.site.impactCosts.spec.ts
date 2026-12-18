@@ -158,10 +158,45 @@ describe("site.impactCosts", () => {
     expect(res.headers["cache-control"]).toBe(undefined);
   });
 
+  it.each([
+    ["a trailing slash", "/trpc/site.impactCosts,minside.donations/"],
+    ["a doubled slash", "/trpc//site.impactCosts,minside.donations"],
+    ["an extra segment", "/trpc/x/site.impactCosts,minside.donations"],
+    ["an extra segment and a trailing slash", "/trpc/x/site.impactCosts,minside.donations/"],
+    ["an encoded slash", "/trpc/x%2Fy,site.impactCosts,minside.donations"],
+    ["a doubly encoded comma", "/trpc/site.impactCosts%252Cminside.donations"],
+  ])("refuses a batch path with %s", async (_what, path) => {
+    const app = express();
+    mountTrpc(app);
+    const input = encodeURIComponent(
+      JSON.stringify({ 0: { abbreviations: ["AMF"] }, 1: { donorId: 7 } }),
+    );
+    const res = await request(app).get(`${path}?batch=1&input=${input}`).expect(400);
+    expect(res.body.error.message).toBe("Invalid tRPC path");
+    expect(res.headers["cache-control"]).toBe(undefined);
+  });
+
+  it("refuses a batch that includes it when the comma is encoded", async () => {
+    const app = express();
+    mountTrpc(app);
+    const input = encodeURIComponent(
+      JSON.stringify({ 0: { abbreviations: ["AMF"] }, 1: { donorId: 7 } }),
+    );
+    const res = await request(app)
+      .get(`/trpc/site.impactCosts%2Cminside.donations?batch=1&input=${input}`)
+      .expect(400);
+    expect(res.body.error.message).toBe("site.impactCosts cannot be batched");
+    expect(res.headers["cache-control"]).toBe(undefined);
+  });
+
   it("answers any origin (server.ts CORS), only for a single call", () => {
     expect(isPublicCachedRead("/trpc/site.impactCosts")).toBe(true);
     expect(isPublicCachedRead("/trpc/site.impactCosts,minside.donations")).toBe(false);
     expect(isPublicCachedRead("/trpc/minside.donations")).toBe(false);
     expect(isPublicCachedRead("/site.impactCosts")).toBe(false);
+    expect(isPublicCachedRead("/trpc/site.impactCosts/")).toBe(false);
+    expect(isPublicCachedRead("/trpc//site.impactCosts")).toBe(false);
+    expect(isPublicCachedRead("/trpc/x/site.impactCosts")).toBe(false);
+    expect(isPublicCachedRead("/trpc/site.impactCosts%")).toBe(false);
   });
 });

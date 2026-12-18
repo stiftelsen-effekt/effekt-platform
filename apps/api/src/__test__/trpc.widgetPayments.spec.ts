@@ -3,7 +3,7 @@ import type { MockInstance } from "vitest";
 import express, { type Request, type Response } from "express";
 import request from "supertest";
 import { DAO } from "../custom_modules/DAO";
-import { mountTrpc, publicMutations } from "../trpc/express";
+import { mountTrpc, proceduresOfPath, publicMutations } from "../trpc/express";
 import { appRouter } from "../trpc/router";
 import { createCallerFactory } from "../trpc/trpc";
 import { donationHelpers } from "../custom_modules/donationHelpers";
@@ -472,6 +472,152 @@ describe("tRPC widget payment procedures", () => {
         .expect(200);
       expect(res.body.result.data).toStrictEqual({
         vippsConfirmationUrl: vippsDraft.vippsConfirmationUrl,
+      });
+    });
+
+    describe("request paths", () => {
+      const vippsInput = {
+        KID,
+        amount: 300,
+        initialCharge: true,
+        monthlyChargeDay: 5,
+        registrationToken: vippsToken,
+      };
+      let limiter: MockInstance;
+      let draftAgreement: MockInstance;
+
+      beforeEach(() => {
+        const publicMutationLimiter = vi.fn<express.RequestHandler>((_req, _res, next) => next());
+        limiter = publicMutationLimiter;
+        app = express();
+        mountTrpc(app, { publicMutationLimiter });
+        draftAgreement = vi.spyOn(vipps, "draftAgreement").mockResolvedValue({ ...vippsDraft });
+      });
+
+      it("has only procedure names that the path form allows", () => {
+        for (const name of Object.keys(appRouter._def.procedures)) {
+          expect(proceduresOfPath(`/${name}`)).toStrictEqual([name]);
+        }
+      });
+
+      it.each([
+        ["/a.b", ["a.b"]],
+        ["/a.b,c.d.e", ["a.b", "c.d.e"]],
+        ["/a.b%2Cc.d", ["a.b", "c.d"]],
+        ["/", null],
+        ["", null],
+        ["a.b", null],
+        ["/a.b/", null],
+        ["//a.b", null],
+        ["/x/a.b", null],
+        ["/a.b,", null],
+        ["/,a.b", null],
+        ["/a.b,,c.d", null],
+        ["/a..b", null],
+        ["/.a", null],
+        ["/x%2Fa.b", null],
+        ["/x%5Ca.b", null],
+        ["/a.b%252Cc.d", null],
+        ["/a.b%", null],
+        ["/%E0%A4%A", null],
+        ["/a.b%00", null],
+        ["/a.b c.d", null],
+      ])("reads %j as %j", (path, names) => {
+        expect(proceduresOfPath(path)).toStrictEqual(names);
+      });
+
+      it("runs the limiter once for a single call of a widget mutation", async () => {
+        await request(app).post("/trpc/widget.draftVippsAgreement").send(vippsInput).expect(200);
+        expect(limiter).toHaveBeenCalledTimes(1);
+        expect(draftAgreement).toHaveBeenCalledTimes(1);
+        // Also when the single call is sent in batch form
+        await request(app)
+          .post("/trpc/widget.draftVippsAgreement?batch=1")
+          .send({ 0: vippsInput })
+          .expect(200);
+        expect(limiter).toHaveBeenCalledTimes(2);
+        expect(draftAgreement).toHaveBeenCalledTimes(2);
+      });
+
+      it.each([
+        ["a trailing slash", "/trpc/widget.draftVippsAgreement/"],
+        ["a doubled slash", "/trpc//widget.draftVippsAgreement"],
+        ["an extra segment", "/trpc/x/widget.draftVippsAgreement"],
+        ["an extra segment and a trailing slash", "/trpc/x/widget.draftVippsAgreement/"],
+        ["an encoded slash", "/trpc/x%2Fwidget.draftVippsAgreement"],
+        ["an encoded backslash", "/trpc/x%5Cwidget.draftVippsAgreement"],
+        ["a doubly encoded name", "/trpc/widget%252EdraftVippsAgreement"],
+        ["an empty name", "/trpc/"],
+      ])("refuses a path with %s", async (_what, path) => {
+        const res = await request(app).post(path).send(vippsInput).expect(400);
+        expect(res.body.error).toStrictEqual({
+          message: "Invalid tRPC path",
+          code: -32600,
+          data: { code: "BAD_REQUEST", httpStatus: 400 },
+        });
+        expect(draftAgreement).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["an incomplete escape", "/trpc/widget.draftVippsAgreement%"],
+        ["an invalid escape", "/trpc/%E0%A4%A"],
+      ])("answers 400 to a path with %s", async (_what, path) => {
+        // Express refuses these itself, before the /trpc middleware
+        await request(app).post(path).send(vippsInput).expect(400);
+        expect(limiter).not.toHaveBeenCalled();
+        expect(draftAgreement).not.toHaveBeenCalled();
+      });
+
+      it("reads names case-sensitively, like tRPC", async () => {
+        await request(app).post("/trpc/Widget.DraftVippsAgreement").send(vippsInput).expect(404);
+        expect(limiter).not.toHaveBeenCalled();
+        expect(draftAgreement).not.toHaveBeenCalled();
+        // Express matches the mount path in any case; the name below it is the same
+        await request(app).post("/TRPC/widget.draftVippsAgreement").send(vippsInput).expect(200);
+        expect(limiter).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        ["a trailing slash", "/trpc/widget.draftVippsAgreement,widget.draftVippsAgreement/"],
+        ["a doubled slash", "/trpc//widget.draftVippsAgreement,widget.draftVippsAgreement"],
+        ["an extra segment", "/trpc/x/widget.draftVippsAgreement,widget.draftVippsAgreement"],
+        [
+          "an extra segment and a trailing slash",
+          "/trpc/x/widget.draftVippsAgreement,widget.draftVippsAgreement/",
+        ],
+        ["an encoded slash", "/trpc/x%2Fy,widget.draftVippsAgreement,widget.draftVippsAgreement"],
+        ["a doubly encoded comma", "/trpc/widget.draftVippsAgreement%252Cwidget.draftAvtaleGiro"],
+        ["an empty name", "/trpc/widget.draftVippsAgreement,,widget.draftVippsAgreement"],
+      ])("refuses a batch path with %s", async (_what, path) => {
+        const res = await request(app)
+          .post(`${path}?batch=1`)
+          .send({ 0: vippsInput, 1: vippsInput })
+          .expect(400);
+        expect(res.body.error.message).toBe("Invalid tRPC path");
+        expect(draftAgreement).not.toHaveBeenCalled();
+      });
+
+      it("refuses a batch of widget mutations, with a plain or an encoded comma", async () => {
+        for (const comma of [",", "%2C", "%2c"]) {
+          const res = await request(app)
+            .post(`/trpc/widget.draftVippsAgreement${comma}widget.draftVippsAgreement?batch=1`)
+            .send({ 0: vippsInput, 1: vippsInput })
+            .expect(400);
+          expect(res.body.error.message).toBe("Widget mutations cannot be batched");
+        }
+        expect(draftAgreement).not.toHaveBeenCalled();
+      });
+
+      it("passes a batch of other procedures on to tRPC, without the limiter", async () => {
+        const res = await request(app)
+          .get(`/trpc/minside.profile,minside.donations?batch=1&input=${encodeURIComponent("{}")}`)
+          .expect(401);
+        // tRPC's own answer: one entry per call
+        expect(res.body.map((entry: any) => entry.error.data.path)).toStrictEqual([
+          "minside.profile",
+          "minside.donations",
+        ]);
+        expect(limiter).not.toHaveBeenCalled();
       });
     });
 
