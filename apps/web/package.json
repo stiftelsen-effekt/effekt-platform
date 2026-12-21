@@ -59,7 +59,7 @@
     "personnummer": "^3.3.1",
     "qrcode": "^1.5.4",
     "react": "catalog:",
-    "react-animate-height": "^3.2.4",
+    "react-animate-height": "^3.3.0",
     "react-dom": "catalog:",
     "react-draggable": "^4.7.2",
     "react-feather": "catalog:",
