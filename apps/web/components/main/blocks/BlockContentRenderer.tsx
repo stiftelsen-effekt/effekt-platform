@@ -18,6 +18,7 @@ import { QuestionsAndAnswersGroup } from "./QuestionAndAnswers/QuestionAndAnswer
 import { Quote } from "./Quote/Quote";
 import { SplitView } from "./SplitView/SplitView";
 import { Testimonial } from "./Testemonial/Testemonial";
+import { TestimonialCarousel } from "./TestimonialCarousel/TestimonialCarousel";
 import { VideoEmbed } from "./VideoEmbed/VideoEmbed";
 import { NewsletterSignup } from "./NewsletterSignup/NewsletterSignup";
 import { InterventionWidget } from "./InterventionWidget/InterventionWidget";
@@ -211,6 +212,15 @@ export const SectionBlockContentRenderer: React.FC<{ blocks: any }> = ({ blocks 
             return <Columns key={block._key || block._id} columns={block.columns} />;
           case "testimonials":
             return <Testimonial key={block._key || block._id} testimonies={block.testimonials} />;
+          case "testimonialcarousel":
+            return (
+              <TestimonialCarousel
+                key={block._key || block._id}
+                testimonials={block.testimonials}
+                read_more_label={block.read_more_label}
+                locale={block.locale}
+              />
+            );
           case "blocktables":
             return (
               <BlockTables
