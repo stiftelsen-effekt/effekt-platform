@@ -201,25 +201,18 @@
   font-size: 32px;
   line-height: 1;
   cursor: pointer;
-  transition:
-    opacity 200ms,
-    transform 300ms var(--ease);
+  transition: transform 300ms var(--ease);
 
   &:last-child {
     justify-self: end;
   }
 
-  &:hover:not(:disabled) {
+  &:hover {
     transform: translateX(-4px);
   }
 
-  &:last-child:hover:not(:disabled) {
+  &:last-child:hover {
     transform: translateX(4px);
-  }
-
-  &:disabled {
-    opacity: 0.3;
-    cursor: default;
   }
 }
 

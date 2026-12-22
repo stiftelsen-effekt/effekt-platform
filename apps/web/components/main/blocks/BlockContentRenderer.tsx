@@ -218,7 +218,6 @@ export const SectionBlockContentRenderer: React.FC<{ blocks: any }> = ({ blocks 
                 key={block._key || block._id}
                 testimonials={block.testimonials}
                 read_more_label={block.read_more_label}
-                locale={block.locale}
               />
             );
           case "blocktables":

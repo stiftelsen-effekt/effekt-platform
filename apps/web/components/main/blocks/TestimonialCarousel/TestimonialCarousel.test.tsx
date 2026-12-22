@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { RouterContext, RouterContextValue } from "../../../../context/RouterContext";
-import { TestimonialCard, TestimonialCarousel } from "./TestimonialCarousel";
+import { MainLocale, MainLocaleContext } from "../../../../context/MainLocaleContext";
+import { Testimonial } from "./TestimonialCard";
+import { TestimonialCarousel } from "./TestimonialCarousel";
 
 const routerContext = {
   articlesPagePath: ["artikler"],
@@ -9,16 +11,18 @@ const routerContext = {
 } as unknown as RouterContextValue;
 
 const render = (
-  testimonials: TestimonialCard[],
-  props: { read_more_label?: string; locale?: string } = {},
+  testimonials: Testimonial[],
+  { locale = "no", ...props }: { read_more_label?: string; locale?: MainLocale } = {},
 ) =>
   renderToStaticMarkup(
-    <RouterContext.Provider value={routerContext}>
-      <TestimonialCarousel testimonials={testimonials} {...props} />
-    </RouterContext.Provider>,
+    <MainLocaleContext.Provider value={locale}>
+      <RouterContext.Provider value={routerContext}>
+        <TestimonialCarousel testimonials={testimonials} {...props} />
+      </RouterContext.Provider>
+    </MainLocaleContext.Provider>,
   );
 
-const card: TestimonialCard = {
+const card: Testimonial = {
   _key: "a",
   quote: "Vi fikk en samlet forståelse av våre verdier.",
   description: "En lengre tekst.",
@@ -69,6 +73,17 @@ describe("TestimonialCarousel", () => {
     expect(html).toContain('href="/om-oss"');
   });
 
+  it("drops navigation items without a page", () => {
+    const html = render([
+      {
+        ...card,
+        links: [{ _type: "navitem", _key: "n", slug: null, pagetype: "generic_page" } as never],
+      },
+    ]);
+    expect(links(html)).toHaveLength(0);
+    expect(html).not.toContain("Les mer");
+  });
+
   it("drops links that aren't safe", () => {
     const html = render([
       { ...card, links: [{ _type: "link", _key: "l", url: "javascript:alert(1)" }] },
@@ -111,9 +126,17 @@ describe("TestimonialCarousel", () => {
     ]);
     // Three copies of the two cards, so there is always one on each side
     expect(html.match(/data-cy="testimonial-card"/g)).toHaveLength(6);
-    // Only the middle copy is announced, and it starts on its first card
-    expect(html.match(/aria-roledescription="slide" aria-label="/g)).toHaveLength(2);
-    expect(html).toMatch(/aria-label="1 av 2"(?![^>]*aria-hidden)/);
+    // Only the card in the centre is announced: the first one, in the middle copy
+    const cards = html.match(/<article [^>]*>/g) ?? [];
+    expect(cards.map((c) => !c.includes("aria-hidden"))).toEqual([
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+    ]);
+    expect(cards[2]).toContain('aria-label="1 av 2"');
     // The arrows are never switched off
     expect(html).not.toContain("disabled");
   });

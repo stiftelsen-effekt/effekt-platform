@@ -531,7 +531,6 @@ export const pageContentQuery = `content[hidden!=true] {
         ...,
         ${linksContentQuery}
       },
-      "locale": *[ _type == "site_settings"][0].main_locale,
     },
     _type == 'questionandanswergroup' => {
       ${questionAndAnswerSelectionQuery}
