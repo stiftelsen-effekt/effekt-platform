@@ -30,6 +30,7 @@ import {
   donationHistogramInput,
   donationFilterSchema,
   donationSortSchema,
+  campaignCodeInputSchema,
   paymentExternalRefSchema,
   transactionCostSchema,
 } from "../schemas/donations";
@@ -197,6 +198,7 @@ export const donationsRouter = router({
         paymentExternalRef: paymentExternalRefSchema.optional(),
         metaOwnerId: idSchema.optional(),
         distribution: distributionSchema.optional(),
+        campaignCode: campaignCodeInputSchema.optional(),
       }),
     )
     .mutation(async ({ input }) => {
@@ -239,6 +241,7 @@ export const donationsRouter = router({
         // The KID is the donation's current one; the service moves the donation if the
         // split differs.
         input.distribution ? { ...input.distribution, kid: existingDonation.KID } : undefined,
+        input.campaignCode,
       );
     }),
 

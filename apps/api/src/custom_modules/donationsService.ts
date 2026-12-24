@@ -83,8 +83,11 @@ export async function updateDonation(
     metaOwnerId?: number;
   },
   distribution?: Distribution | DistributionInput,
+  /** The donation's campaign code from now on, null for none. Unchanged if undefined. */
+  campaignCode?: string | null,
 ): Promise<void> {
   const donationId: number = existingDonation.id;
+  let movedToNewKID = false;
 
   if (distribution) {
     const validatedDistribution = validateDistribution(distribution);
@@ -126,7 +129,7 @@ export async function updateDonation(
 
       if (existingBySplitKID != null && existingBySplitKID === validatedDistribution.kid) {
         // No change
-      } else if (existingBySplitKID != null && !hasCode) {
+      } else if (existingBySplitKID != null && !hasCode && !campaignCode) {
         // Use an existing KID for a distribution matching the split
         await DAO.donations.updateKIDById(donationId, existingBySplitKID);
       } else {
@@ -139,6 +142,7 @@ export async function updateDonation(
         });
         if (hasCode) await DAO.donationReferralCodes.copyToNewKID(donationId, newKid);
         await DAO.donations.updateKIDById(donationId, newKid);
+        movedToNewKID = true;
       }
     }
 
@@ -154,6 +158,8 @@ export async function updateDonation(
     id: donationId,
     ...changes,
   });
+
+  if (campaignCode !== undefined) await setCampaignCode(donationId, campaignCode, movedToNewKID);
 }
 
 /**
@@ -181,6 +187,57 @@ async function keepCodeAt(donation: ExistingDonation, timestamp: Date): Promise<
       await DAO.donations.updateKIDById(donation.id, newKID, transaction);
     }
     await DAO.donationReferralCodes.moveCodesBackTo(donation.id, timestamp, transaction);
+    await DAO.commitTransaction(transaction);
+  } catch (ex) {
+    await DAO.rollbackTransaction(transaction);
+    throw ex;
+  }
+}
+
+/**
+ * Sets or clears a donation's campaign code. The code is stored on the KID, so a donation that
+ * shares its KID is moved to another one with the same donor, tax unit and split first; the other
+ * donations keep their KID and code. So is one on a KID that can be reused, when a code is set. The
+ * only payment on an agreement's KID stays there: the code is the agreement's too.
+ */
+async function setCampaignCode(
+  donationId: number,
+  code: string | null,
+  /** The donation was just moved to a KID made for it */
+  onOwnKID: boolean,
+): Promise<void> {
+  const { KID, distribution } = await DAO.donations.getByID(donationId);
+  const mustMove =
+    !onOwnKID &&
+    ((await DAO.donationReferralCodes.donationSharesKID(donationId)) ||
+      (code !== null && (await DAO.donationReferralCodes.donationIsOnReusableKID(donationId))));
+
+  // Without a code the donation can go on a KID that is reused, but not if it is in a fundraiser
+  const reusableKID =
+    mustMove && !code && !distribution.fundraiserTransactionId
+      ? await DAO.distributions.getKIDbySplit({
+          donorId: distribution.donorId,
+          taxUnitId: distribution.taxUnitId ?? null,
+          causeAreas: distribution.causeAreas,
+        })
+      : null;
+  const newKID = mustMove && !reusableKID ? await donationHelpers.createKID() : null;
+
+  const transaction = await DAO.startTransaction();
+  try {
+    if (newKID) {
+      await DAO.distributions.copyToNewKID(
+        KID,
+        newKID,
+        distribution.fundraiserTransactionId ?? null,
+        transaction,
+      );
+    }
+    if (mustMove)
+      await DAO.donations.updateKIDById(donationId, (reusableKID ?? newKID)!, transaction);
+    if (!reusableKID) {
+      await DAO.donationReferralCodes.replaceForDonation(donationId, code, transaction);
+    }
     await DAO.commitTransaction(transaction);
   } catch (ex) {
     await DAO.rollbackTransaction(transaction);

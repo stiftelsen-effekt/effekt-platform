@@ -32,6 +32,8 @@ export type EditDraft = {
   paymentId: string;
   externalRef: string;
   ownerId: string;
+  /** "" for none */
+  campaignCode: string;
   /** The donor the donation is on, null while none is picked. Part of the donation's distribution. */
   donorId: number | null;
   /** The tax unit the donation is reported on, "" = none. Part of the donation's distribution. */
@@ -51,6 +53,7 @@ export function editDraftFromDonation(donation: Donation, config: CauseAreaConfi
     paymentId: String(donation.paymentId),
     externalRef: donation.paymentExternalRef ?? "",
     ownerId: String(donation.metaOwnerId),
+    campaignCode: donation.campaignCode ?? "",
     donorId: donation.donorId,
     taxUnitId: taxUnitValue(donation.distribution.taxUnitId),
     distribution: draftFromApi(config, donation.distribution),
@@ -77,6 +80,12 @@ export function validateEdit(draft: EditDraft, original: Donation) {
         : draft.externalRef.trim().length > 32
           ? "At most 32 characters"
           : undefined,
+    // Several codes on one KID are shown joined, which can be longer than one code may be
+    campaignCode:
+      draft.campaignCode.trim().length > 128 &&
+      draft.campaignCode.trim() !== (original.campaignCode ?? "")
+        ? "At most 128 characters"
+        : undefined,
     donorId:
       draft.donorId == null
         ? "Choose the donor"
@@ -188,6 +197,16 @@ export function editChanges(
       label: "Data owner",
       before: ownerName(original.metaOwnerId) ?? `#${original.metaOwnerId}`,
       after: ownerName(ownerId) ?? `#${ownerId}`,
+    });
+  }
+
+  const campaignCode = draft.campaignCode.trim();
+  if (campaignCode !== (original.campaignCode ?? "")) {
+    input.campaignCode = campaignCode || null;
+    changes.push({
+      label: "Campaign code",
+      before: original.campaignCode ?? "none",
+      after: campaignCode || "none",
     });
   }
 

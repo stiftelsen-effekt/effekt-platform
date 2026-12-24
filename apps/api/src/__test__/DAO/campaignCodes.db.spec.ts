@@ -190,6 +190,38 @@ const CODE = "DBSPECCODE";
       await sql("DELETE FROM Donations WHERE ID = ?", [id]);
     });
 
+    it("sets, changes and clears the code of one donation on a shared KID", async () => {
+      const codeOf = async (id: number) => (await DAO.donations.getByID(id)).campaignCode;
+      const edit = async (id: number, code: string | null) =>
+        updateDonation(await DAO.donations.getByID(id), {}, undefined, code);
+      const other = await addDonation(CODED, "2026-12-14 12:00:00");
+      // From before the code was entered on the KID, so a code set by hand must not be hidden
+      const id = await addDonation(CODED, "2026-10-01 12:00:00");
+      expect(await codeOf(id)).toBeNull();
+
+      await edit(id, "BYHAND");
+      const own = await kidAndCodes(id);
+      expect([PLAIN, CODED]).not.toContain(own.KID);
+      expect(await codeOf(id)).toBe("BYHAND");
+      expect(await codeOf(other)).toBe(CODE);
+
+      // Alone on its KID now: changed in place
+      await edit(id, "CHANGED");
+      expect((await kidAndCodes(id)).KID).toBe(own.KID);
+      expect(await codeOf(id)).toBe("CHANGED");
+      await edit(id, null);
+      expect(await kidAndCodes(id)).toEqual({ KID: own.KID, codes: [] });
+
+      // Clearing on a shared KID moves the donation off it; the others keep the code
+      await edit(other, null);
+      expect((await kidAndCodes(other)).KID).not.toBe(CODED);
+      expect(await codeOf(other)).toBeNull();
+      expect(
+        (await sql("SELECT COUNT(*) AS n FROM Donation_referral_codes WHERE KID = ?", [CODED]))[0]
+          .n,
+      ).toBe(1);
+    });
+
     const codesOn = async (kid: string) =>
       sql(
         "SELECT Referral_code AS code, Timestamp AS time FROM Donation_referral_codes WHERE KID = ?",
@@ -264,6 +296,64 @@ const CODE = "DBSPECCODE";
       expect((await kidAndCodes(older)).KID).toBe(CODED);
       expect(await codeOf(older)).toBeNull();
       await sql("DELETE FROM Donations WHERE ID IN (?)", [[older, id, both]]);
+    });
+
+    it("changes the code of an agreement through its only payment", async () => {
+      vi.spyOn(mail, "sendVippsAgreementChange").mockResolvedValue(true as any);
+      const agreementKID = String(kidBase + 2000000);
+      await DAO.distributions.add({ kid: agreementKID, ...split() } as any);
+      await sql(
+        `INSERT INTO Vipps_agreements (ID, donorID, KID, amount, status, monthly_charge_day, agreement_url_code, timestamp_created)
+         VALUES ('spec-cc-first', ?, ?, 100, 'ACTIVE', 1, 'spec', '2026-12-01 12:00:00')`,
+        [donorId, agreementKID],
+      );
+      const id = await addDonation(agreementKID, "2026-12-15 00:00:00");
+      await updateDonation(await DAO.donations.getByID(id), {}, undefined, "AGREEMENT");
+      expect((await kidAndCodes(id)).KID).toBe(agreementKID);
+      await updateDonation(await DAO.donations.getByID(id), {}, undefined, "CORRECTED");
+
+      const list = await DAO.agreements.getList({
+        filter: { campaignCode: "CORRECTED" },
+        sort: { id: "created", desc: true },
+        page: 0,
+        limit: 10,
+      });
+      expect(list.rows.map((row) => [row.id, row.campaignCode])).toEqual([
+        ["spec-cc-first", "CORRECTED"],
+      ]);
+      // Dated early enough to follow the agreement when its split changes
+      const changed = await updateAgreementDistribution("spec-cc-first", otherSplit());
+      if (!changed.ok) throw new Error("expected the agreement to be updated");
+      expect((await codesOn(changed.KID)).map((row: any) => row.code)).toEqual(["CORRECTED"]);
+      await sql("DELETE FROM Donations WHERE ID = ?", [id]);
+      await sql("DELETE FROM Vipps_agreements WHERE donorID = ?", [donorId]);
+    });
+
+    it("doesn't put a new code on a KID others can be using", async () => {
+      // An agreement without payments, on the split the donation is moved to in the same save
+      const agreementKID = String(kidBase + 3000000);
+      await DAO.distributions.add({
+        kid: agreementKID,
+        ...split(),
+        donorId: earlierDonorId,
+      } as any);
+      const id = await addDonation(CODED, "2026-11-01 12:00:00");
+      await updateDonation(
+        await DAO.donations.getByID(id),
+        {},
+        { kid: CODED, ...split(), donorId: earlierDonorId } as any,
+        "NEWCODE",
+      );
+      expect((await kidAndCodes(id)).KID).not.toBe(agreementKID);
+      expect((await DAO.donations.getByID(id)).campaignCode).toBe("NEWCODE");
+      expect(await codesOn(agreementKID)).toEqual([]);
+
+      // The only payment on an ordinary KID, which can be handed out again
+      const reusable = await addDonation(agreementKID, "2026-12-15 12:00:00");
+      await updateDonation(await DAO.donations.getByID(reusable), {}, undefined, "NEWCODE");
+      expect((await kidAndCodes(reusable)).KID).not.toBe(agreementKID);
+      expect(await codesOn(agreementKID)).toEqual([]);
+      await sql("DELETE FROM Donations WHERE ID IN (?, ?)", [id, reusable]);
     });
 
     it("keeps the code on an AvtaleGiro agreement and on its earlier donations", async () => {

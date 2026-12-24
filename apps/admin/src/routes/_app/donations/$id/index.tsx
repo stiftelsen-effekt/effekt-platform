@@ -212,6 +212,7 @@ function DonationPage() {
                   <CopyValue value={d.paymentExternalRef} label="external reference" />
                 )}
               </Property>
+              <Property label="Campaign code">{d.campaignCode}</Property>
               <Property label="Data owner">{owner?.name}</Property>
               {d.fundraiserId != null && (
                 <Property label="Fundraiser">
