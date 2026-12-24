@@ -294,9 +294,9 @@ async function getAll(
       ["ID", "transaction_cost", "KID_fordeling", "timestamp_confirmed"].includes(sortColumn) ||
       (sortColumn === "sum_confirmed" && !hasOrganizationFilter);
     const direction = sort.desc ? "DESC" : "ASC";
-    // Donation id breaks ties (many donations share a timestamp or amount), so pages don't
-    // overlap. The secondary indexes end in the id, so this still reads an index in order.
-    const tieBreak = sortsOnDonations && sortColumn !== "ID" ? `, Donations.ID ${direction}` : "";
+    // Donation id breaks ties (many donations share a donor, an amount or no campaign code), so pages
+    // don't overlap. The timestamp index ends in the id, so the default sort still reads it in order.
+    const tieBreak = sortColumn !== "ID" ? `, Donations.ID ${direction}` : "";
     const pageQuery = `
         ${withClause}
         SELECT ${sortsOnDonations ? "STRAIGHT_JOIN" : ""}
