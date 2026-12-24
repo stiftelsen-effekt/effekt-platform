@@ -30,6 +30,7 @@ import { TaxUnitSelect } from "@/features/donations/distribution-fields";
 import { DonorPicker } from "@/features/donations/donor-picker";
 import { maskSsn } from "@/features/donors/model";
 import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { parseMoneyInput, serverErrors } from "@/features/donations/form";
 import { invalidateDonationQueries } from "@/features/donations/invalidate";
 import { notify } from "@/lib/notify";
@@ -190,6 +191,7 @@ function EditDonationForm({
         paymentId: "paymentId",
         paymentExternalRef: "externalRef",
         metaOwnerId: "ownerId",
+        campaignCode: "campaignCode",
         distribution: "distribution",
         donorId: "donorId",
         taxUnitId: "taxUnitId",
@@ -202,7 +204,15 @@ function EditDonationForm({
       throw err;
     }
     // The donation can move to another donor (a new distribution): both donors' pages change
-    await invalidateDonationQueries(queryClient, trpc, [base.donorId, input.distribution?.donorId]);
+    await Promise.all([
+      invalidateDonationQueries(queryClient, trpc, [base.donorId, input.distribution?.donorId]),
+      // The donor and agreement lists show campaign codes too
+      ...(input.campaignCode !== undefined
+        ? [trpc.donors, trpc.agreements, trpc.vipps, trpc.giro].map((router) =>
+            queryClient.invalidateQueries({ queryKey: router.pathKey() }),
+          )
+        : []),
+    ]);
     notify.success("Donation updated", `#${donation.id}`);
     setSaved(true);
   }
@@ -236,6 +246,19 @@ function EditDonationForm({
             showTransactionCost
             externalRefHint="Can be changed but not removed."
           />
+          <Field
+            label="Campaign code"
+            hint="Leave empty for none. Other donations keep theirs, so this one may move to a new KID. If it's the only payment on a monthly agreement, the agreement and its later payments change too."
+            error={shown("campaignCode")}
+            className="max-w-sm"
+          >
+            <Input
+              value={draft.campaignCode}
+              maxLength={128}
+              autoComplete="off"
+              onChange={(event) => set("campaignCode", event.target.value)}
+            />
+          </Field>
         </PageSection>
         <PageSection
           title="Distribution"

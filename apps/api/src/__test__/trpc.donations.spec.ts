@@ -274,6 +274,58 @@ describe("tRPC donations router", () => {
       expect(copied).toBeLessThan(update.mock.invocationCallOrder[0]);
     });
 
+    it("changes the campaign code only when it is sent, and clears it for null or blank", async () => {
+      stubLookups();
+      vi.spyOn(DAO.donations, "getByID").mockResolvedValue({
+        ...existingDonation,
+        distribution: { causeAreas: [] },
+      } as any);
+      vi.spyOn(DAO.donations, "update").mockResolvedValue(undefined);
+      vi.spyOn(DAO.donationReferralCodes, "donationSharesKID").mockResolvedValue(false);
+      vi.spyOn(DAO, "startTransaction").mockResolvedValue({} as any);
+      vi.spyOn(DAO, "commitTransaction").mockResolvedValue(undefined);
+      vi.spyOn(DAO.donationReferralCodes, "donationIsOnReusableKID").mockResolvedValue(false);
+      const replace = vi
+        .spyOn(DAO.donationReferralCodes, "replaceForDonation")
+        .mockResolvedValue(undefined);
+
+      await admin().donations.update({ id: 42, sum: 200 });
+      expect(replace).not.toHaveBeenCalled();
+
+      for (const campaignCode of [" AUTUMN ", "  ", null]) {
+        await admin().donations.update({ id: 42, campaignCode });
+      }
+      expect(replace.mock.calls.map((call) => call[1])).toStrictEqual(["AUTUMN", null, null]);
+      await expectTrpcError(
+        admin().donations.update({ id: 42, campaignCode: "x".repeat(129) }),
+        "BAD_REQUEST",
+      );
+    });
+
+    it("puts a new split and campaign code on a new KID, not on one that is reused", async () => {
+      stubLookups();
+      vi.spyOn(DAO.donations, "getByID").mockResolvedValue({
+        ...existingDonation,
+        distribution: { causeAreas: [] },
+      } as any);
+      vi.spyOn(DAO.donations, "update").mockResolvedValue(undefined);
+      vi.spyOn(DAO.donations, "updateDonorId").mockResolvedValue(undefined);
+      vi.spyOn(DAO.distributions, "getSplitByKID").mockResolvedValue({} as any);
+      vi.spyOn(DAO.distributions, "getKIDbySplit").mockResolvedValue("87654321");
+      vi.spyOn(DAO.donationReferralCodes, "donationHasCode").mockResolvedValue(false);
+      const createKID = vi.spyOn(donationHelpers, "createKID").mockResolvedValue("11112222");
+      vi.spyOn(DAO.distributions, "add").mockResolvedValue(true);
+      vi.spyOn(DAO, "startTransaction").mockResolvedValue({} as any);
+      vi.spyOn(DAO, "commitTransaction").mockResolvedValue(undefined);
+      vi.spyOn(DAO.donationReferralCodes, "replaceForDonation").mockResolvedValue(undefined);
+      const move = vi.spyOn(DAO.donations, "updateKIDById").mockResolvedValue(true);
+
+      await admin().donations.update({ id: 42, distribution, campaignCode: "AUTUMN" });
+
+      expect(createKID).toHaveBeenCalledOnce();
+      expect(move).toHaveBeenCalledExactlyOnceWith(42, "11112222");
+    });
+
     it("sets a new tax unit on a fundraiser donation's own KID", async () => {
       stubLookups();
       vi.spyOn(DAO.tax, "getById").mockResolvedValue({ id: 9, donorId: 7, archived: null } as any);

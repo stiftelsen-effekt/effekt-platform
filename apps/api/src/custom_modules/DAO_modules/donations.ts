@@ -741,6 +741,8 @@ export type DonationDetails = {
   KID: string;
   metaOwnerId: number;
   fundraiserId: number | null;
+  /** The donation's campaign codes, comma separated (almost always one), latest first */
+  campaignCode: string | null;
   distribution: Distribution;
 };
 
@@ -760,6 +762,7 @@ async function getByID(donationID: number | string): Promise<DonationDetails> {
       email: string;
       payment_name: string;
       Fundraiser_ID: number | null;
+      campaign_codes: string | null;
     }>
   >(
     `
@@ -776,7 +779,8 @@ async function getByID(donationID: number | string): Promise<DonationDetails> {
                 Donor.full_name,
                 Donor.email,
                 Payment.payment_name,
-                Fundraiser_transactions.Fundraiser_ID
+                Fundraiser_transactions.Fundraiser_ID,
+                ${campaignCodesSql("Donation.KID_fordeling", "Donation.timestamp_confirmed")} AS campaign_codes
             
             FROM Donations as Donation
                 INNER JOIN Donors as Donor
@@ -816,6 +820,7 @@ async function getByID(donationID: number | string): Promise<DonationDetails> {
     KID: dbDonation.KID_fordeling,
     metaOwnerId: dbDonation.Meta_owner_ID,
     fundraiserId: dbDonation.Fundraiser_ID,
+    campaignCode: dbDonation.campaign_codes ?? null,
   };
 
   const distribution = await distributions.getSplitByKID(donation.KID);

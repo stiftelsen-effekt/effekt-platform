@@ -41,6 +41,7 @@ const donation = {
   KID: "12345678",
   metaOwnerId: 3,
   fundraiserId: null,
+  campaignCode: "AUTUMN",
   distribution: {
     kid: "12345678",
     donorId: 3,
@@ -92,6 +93,28 @@ describe("donation edit", () => {
     expect(changes.map((c) => c.label)).toEqual(["Amount", "Date", "Payment method", "Data owner"]);
     expect(changes[0]!.after).toContain("600,50");
     expect(changes[2]).toEqual({ label: "Payment method", before: "Bank", after: "Vipps" });
+  });
+
+  it("changes, removes and adds the campaign code without sending the distribution", () => {
+    const base = editDraftFromDonation(donation, config);
+    const changed = editChanges(donation, { ...base, campaignCode: " SPRING " }, lookups);
+    expect(changed.input).toEqual({ id: 7, campaignCode: "SPRING" });
+    expect(changed.changes).toEqual([
+      { label: "Campaign code", before: "AUTUMN", after: "SPRING" },
+    ]);
+
+    const removed = editChanges(donation, { ...base, campaignCode: " " }, lookups);
+    expect(removed.input).toEqual({ id: 7, campaignCode: null });
+
+    const none = { ...donation, campaignCode: null };
+    const draft = editDraftFromDonation(none, config);
+    expect(editChanges(none, draft, lookups).changes).toEqual([]);
+    expect(editChanges(none, { ...draft, campaignCode: "SPRING" }, lookups).changes).toEqual([
+      { label: "Campaign code", before: "none", after: "SPRING" },
+    ]);
+    expect(validateEdit({ ...draft, campaignCode: "x".repeat(129) }, none)).toHaveProperty(
+      "campaignCode",
+    );
   });
 
   it("sends the whole distribution with donor and tax unit when the split changes", () => {

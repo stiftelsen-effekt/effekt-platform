@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TaxUnitType } from "../../custom_modules/DAO_modules/donations";
 import { idSchema, isoDateOrDateTimeSchema, sortSchema } from "./common";
+import { MAX_REFERRAL_CODE_LENGTH } from "../../custom_modules/referralCode";
 
 export const donationFilterSchema = z.strictObject({
   sum: z.strictObject({ from: z.number().optional(), to: z.number().optional() }).optional(),
@@ -53,6 +54,14 @@ export const distributionFilterSchema = z.strictObject({
 });
 
 export const distributionSortSchema = sortSchema(["KID", "full_name", "email", "sum", "count"]);
+
+/** Setting a donation's campaign code: null (or blank) removes it */
+export const campaignCodeInputSchema = z
+  .string()
+  .trim()
+  .max(MAX_REFERRAL_CODE_LENGTH)
+  .nullable()
+  .transform((code) => code || null);
 
 /** Donations.PaymentExternal_ID is varchar(32) */
 export const paymentExternalRefSchema = z.string().min(1).max(32);

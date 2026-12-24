@@ -99,6 +99,59 @@ async function moveCodesBackTo(
   );
 }
 
+/**
+ * Whether the donation is on an ordinary KID without a code: one that getKIDbySplit reuses, so the
+ * donor (or someone else giving anonymously) can have been given it for a payment still to come
+ */
+async function donationIsOnReusableKID(donationId: number): Promise<boolean> {
+  const [rows] = await DAO.query<RowDataPacket[]>(
+    `SELECT 1 FROM Donations D
+     INNER JOIN Distributions DI ON DI.KID = D.KID_fordeling
+     WHERE D.ID = ? AND DI.Fundraiser_transaction_ID IS NULL
+       AND NOT EXISTS (SELECT 1 FROM Donation_referral_codes C WHERE C.KID = DI.KID)
+       AND NOT EXISTS (SELECT 1 FROM Giftcards G WHERE G.KID = DI.KID)
+       AND NOT EXISTS (SELECT 1 FROM Vipps_agreements VA WHERE VA.KID = DI.KID)
+       AND NOT EXISTS (SELECT 1 FROM Avtalegiro_agreements AG WHERE AG.KID = DI.KID)`,
+    [donationId],
+  );
+  return rows.length > 0;
+}
+
+/**
+ * Replaces the codes on the donation's KID with this one, or with none for null. Only for a KID
+ * that no other donation is on. A code entered later than a donation or agreement doesn't count for
+ * it (referralCode.ts), so the new one gets the earliest time of the donation, the codes it
+ * replaces and the agreement on the KID.
+ */
+async function replaceForDonation(
+  donationId: number,
+  code: string | null,
+  connection: PoolConnection,
+): Promise<void> {
+  let newId = 0;
+  if (code) {
+    const earliest = (column: string, table: string) =>
+      `COALESCE((SELECT MIN(X.${column}) FROM ${table} X WHERE X.KID = D.KID_fordeling), D.timestamp_confirmed)`;
+    const [inserted] = await connection.query<ResultSetHeader>(
+      `INSERT INTO Donation_referral_codes (KID, Referral_code, Timestamp)
+       SELECT D.KID_fordeling, ?, LEAST(
+         D.timestamp_confirmed,
+         ${earliest("Timestamp", "Donation_referral_codes")},
+         ${earliest("timestamp_created", "Vipps_agreements")},
+         ${earliest("created", "Avtalegiro_agreements")}
+       )
+       FROM Donations D WHERE D.ID = ?`,
+      [code, donationId],
+    );
+    newId = inserted.insertId;
+  }
+  await connection.query<ResultSetHeader>(
+    `DELETE C FROM Donation_referral_codes C
+     INNER JOIN Donations D ON D.KID_fordeling = C.KID WHERE D.ID = ? AND C.ID <> ?`,
+    [donationId, newId],
+  );
+}
+
 /** A Vipps agreement's campaign codes: those on its KID that were entered before it was made */
 const vippsAgreementCodesSql = `
     FROM Vipps_agreements A
@@ -145,9 +198,11 @@ async function copyBetweenKIDs(
 }
 
 export const donationReferralCodes = {
+  donationIsOnReusableKID,
   donationSharesKID,
   losesCodeAt,
   moveCodesBackTo,
+  replaceForDonation,
   vippsAgreementHasCode,
   copyFromVippsAgreement,
   copyBetweenKIDs,
