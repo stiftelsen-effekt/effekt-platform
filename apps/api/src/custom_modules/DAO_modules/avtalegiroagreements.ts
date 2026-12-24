@@ -315,6 +315,10 @@ async function replaceDistribution(
       transaction,
     );
 
+    // The campaign code followed the old distribution to its new KID (ON UPDATE CASCADE). It counts
+    // for the agreement's later charges too, so the original KID gets it back
+    await DAO.donationReferralCodes.copyBetweenKIDs(newKid, originalDistribution.kid, transaction);
+
     // Links the replacement KID to the original AvtaleGiro KID
     await transaction.query(
       `

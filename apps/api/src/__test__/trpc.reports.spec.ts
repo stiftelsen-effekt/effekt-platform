@@ -723,8 +723,13 @@ describe("tRPC reports router", () => {
       let rollback: MockInstance;
       let copy: MockInstance;
       let move: MockInstance;
+      let copyCodes: MockInstance;
 
       beforeEach(() => {
+        vi.spyOn(DAO.donationReferralCodes, "donationHasCode").mockResolvedValue(false);
+        copyCodes = vi
+          .spyOn(DAO.donationReferralCodes, "copyToNewKID")
+          .mockResolvedValue(undefined);
         vi.spyOn(DAO, "startTransaction").mockResolvedValue(connection);
         commit = vi.spyOn(DAO, "commitTransaction").mockResolvedValue(undefined);
         rollback = vi.spyOn(DAO, "rollbackTransaction").mockResolvedValue(undefined);
@@ -756,6 +761,9 @@ describe("tRPC reports router", () => {
           connection,
         ]);
         expect(copy.mock.calls[0]).toStrictEqual(["11112222", "99998888", 300, connection]);
+        // Campaign codes are read from the KID the donation is still on
+        expect(copyCodes.mock.calls).toStrictEqual([[10, "99998888", connection]]);
+        expect(copyCodes).toHaveBeenCalledBefore(move);
         expect(move.mock.calls[0]).toStrictEqual([10, "99998888", connection]);
         expect(commit).toHaveBeenCalledExactlyOnceWith(connection);
         expect(rollback).not.toHaveBeenCalled();
@@ -835,6 +843,18 @@ describe("tRPC reports router", () => {
         expect(copy).not.toHaveBeenCalled();
         expect(move.mock.calls[0]).toStrictEqual([10, "55554444", connection]);
         expect(commit).toHaveBeenCalledOnce();
+      });
+
+      it("detach takes a campaign code along to a new KID, not to one that is reused", async () => {
+        vi.spyOn(DAO.donations, "getByID").mockResolvedValue(donation(5));
+        vi.spyOn(DAO.distributions, "getSplitByKID").mockResolvedValue(split);
+        vi.spyOn(DAO.distributions, "getKIDbySplit").mockResolvedValue("55554444");
+        vi.spyOn(DAO.donationReferralCodes, "donationHasCode").mockResolvedValue(true);
+
+        const result = await admin().fundraisers.detachDonation({ donationId: 10 });
+
+        expect(result.kid).toBe("99998888");
+        expect(copyCodes.mock.calls).toStrictEqual([[10, "99998888", connection]]);
       });
 
       it("detach copies the split to a new KID when there is none", async () => {

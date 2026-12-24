@@ -1134,13 +1134,16 @@ describe("Connecting gifts to the donor's tax unit", () => {
     vi.spyOn(donationHelpers, "createKID").mockResolvedValue("999999999999999");
     return {
       add: vi.spyOn(DAO.distributions, "add").mockResolvedValue(true),
+      copyCodes: vi
+        .spyOn(DAO.donationReferralCodes, "copyBetweenKIDs")
+        .mockResolvedValue(undefined),
       move: vi.spyOn(DAO.tax, "moveDonationsBefore").mockResolvedValue(4),
       connect: vi.spyOn(DAO.distributions, "addTaxUnitToDistribution").mockResolvedValue(undefined),
     };
   };
 
   it("puts the year's KIDs on the tax unit and keeps earlier gifts on a copy without it", async () => {
-    const { add, move, connect } = setUp();
+    const { add, copyCodes, move, connect } = setUp();
     const result = await callerWith(["admin"]).reports.tax.connectToTaxUnit({
       year: thisYear,
       donorId: 15,
@@ -1155,6 +1158,8 @@ describe("Connecting gifts to the donor's tax unit", () => {
     expect(add.mock.calls[0][0]).toEqual(
       expect.objectContaining({ kid: "999999999999999", taxUnitId: null }),
     );
+    // The earlier gifts keep their campaign code
+    expect(copyCodes.mock.calls).toStrictEqual([["222", "999999999999999"]]);
     expect(move.mock.calls[0].slice(0, 2)).toStrictEqual(["222", "999999999999999"]);
     // From the start of the gift year
     expect((move.mock.calls[0][2] as Date).toISOString()).toBe(

@@ -222,6 +222,8 @@ describe("tRPC donations router", () => {
       const update = vi.spyOn(DAO.donations, "update").mockResolvedValue(undefined);
       vi.spyOn(DAO.distributions, "getSplitByKID").mockResolvedValue({} as any);
       const bySplit = vi.spyOn(DAO.distributions, "getKIDbySplit").mockResolvedValue("87654321");
+      vi.spyOn(DAO.donationReferralCodes, "donationHasCode").mockResolvedValue(false);
+      vi.spyOn(DAO.donationReferralCodes, "losesCodeAt").mockResolvedValue(false);
       const updateKID = vi.spyOn(DAO.donations, "updateKIDById").mockResolvedValue(true);
       const updateDonor = vi.spyOn(DAO.donations, "updateDonorId").mockResolvedValue(undefined);
 
@@ -242,6 +244,34 @@ describe("tRPC donations router", () => {
       expect(bySplit.mock.calls[0][3]).toBe(existingDonation.KID);
       expect(updateKID).toHaveBeenCalledExactlyOnceWith(42, "87654321");
       expect(updateDonor).toHaveBeenCalledExactlyOnceWith(42, 8);
+    });
+
+    it("moves a donation with a campaign code to a KID of its own, with the code", async () => {
+      stubLookups();
+      vi.spyOn(DAO.donations, "getByID").mockResolvedValue(existingDonation as any);
+      vi.spyOn(DAO.distributions, "getSplitByKID").mockResolvedValue({} as any);
+      vi.spyOn(DAO.distributions, "getKIDbySplit").mockResolvedValue("87654321");
+      vi.spyOn(DAO.donationReferralCodes, "donationHasCode").mockResolvedValue(true);
+      vi.spyOn(DAO.donationReferralCodes, "losesCodeAt").mockResolvedValue(false);
+      vi.spyOn(donationHelpers, "createKID").mockResolvedValue("11112222");
+      vi.spyOn(DAO.distributions, "add").mockResolvedValue(true);
+      vi.spyOn(DAO.donations, "updateDonorId").mockResolvedValue(undefined);
+      const copy = vi.spyOn(DAO.donationReferralCodes, "copyToNewKID").mockResolvedValue(undefined);
+      const move = vi.spyOn(DAO.donations, "updateKIDById").mockResolvedValue(true);
+      const update = vi.spyOn(DAO.donations, "update").mockResolvedValue(undefined);
+
+      await admin().donations.update({
+        id: 42,
+        timestamp: "2025-03-01T10:00:00Z",
+        distribution,
+      });
+
+      expect(copy).toHaveBeenCalledExactlyOnceWith(42, "11112222");
+      expect(move).toHaveBeenCalledExactlyOnceWith(42, "11112222");
+      // The codes are found by the donation's KID and time, so both change after the copy
+      const [copied] = copy.mock.invocationCallOrder;
+      expect(copied).toBeLessThan(move.mock.invocationCallOrder[0]);
+      expect(copied).toBeLessThan(update.mock.invocationCallOrder[0]);
     });
 
     it("sets a new tax unit on a fundraiser donation's own KID", async () => {
