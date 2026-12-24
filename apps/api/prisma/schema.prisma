@@ -717,8 +717,8 @@ model Referral_types {
 }
 
 /// Campaign / matching referral codes from the widget (not "how did you hear about us").
-/// Stored separately from Distributions because the same KID is reused for later
-/// donations with the same split — a column on the KID row would bleed onto those.
+/// Stored on the KID, so a donation with a code gets a KID of its own, and getKIDbySplit never
+/// reuses a KID with a code.
 model Donation_referral_codes {
   ID            Int      @id @default(autoincrement())
   KID           String?  @db.VarChar(32)

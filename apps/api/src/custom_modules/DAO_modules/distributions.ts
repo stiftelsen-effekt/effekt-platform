@@ -386,12 +386,16 @@ async function KIDexists(KID) {
  * @param {DistributionInput} input
  * @param {number} minKidLength Used to filter out distributions with KID shorter than this
  * @param {number} maxKidLength Used to filter out distributions with KID longer than this
- * @returns {string | null} KID or null if no KID found
+ * @param {string} currentKID The KID the donation or agreement is on now. Returned if it matches the
+ *   split, also when it has a campaign code, so an edit that keeps the split keeps the KID
+ * @returns {string | null} KID or null if no KID found. A KID with a campaign code is never reused:
+ *   the code is stored on the KID and would count for the new donation too
  */
 async function getKIDbySplit(
   input: DistributionInput,
   minKidLength = 0,
   maxKidLength = Number.MAX_SAFE_INTEGER,
+  currentKID: string | null = null,
 ): Promise<string | null> {
   // TOOD? If donor only has one tax unit, always use that one?
 
@@ -523,6 +527,11 @@ async function getKIDbySplit(
               AND Fundraiser_transaction_ID IS NULL
               -- A gift card's KID is its own: donations on it count as the gift card
               AND NOT EXISTS (SELECT 1 FROM Giftcards AS G WHERE G.KID = D.KID)
+              -- A KID with a campaign code is only for the donation the code was entered for
+              AND (
+                D.KID = ?
+                OR NOT EXISTS (SELECT 1 FROM Donation_referral_codes AS DRC WHERE DRC.KID = D.KID)
+              )
               AND 
               (
                   -- Map out the cause area distribution
@@ -569,11 +578,20 @@ async function getKIDbySplit(
   `;
 
   // nosemgrep: javascript.lang.security.audit.sqli.node-mysql-sqli.node-mysql-sqli -- split values go through sqlString.escape; /donations/register validates their types (schemas/publicRequests.ts)
-  const [res] = await DAO.query(query, [input.donorId, input.taxUnitId, input.taxUnitId]);
+  const [res] = await DAO.query(query, [
+    input.donorId,
+    input.taxUnitId,
+    input.taxUnitId,
+    currentKID,
+  ]);
 
   const filteredDistributions = res.filter(
     (row) => row.KID.length >= minKidLength && row.KID.length <= maxKidLength,
   );
+
+  if (currentKID && filteredDistributions.some((row) => row.KID === currentKID)) {
+    return currentKID;
+  }
 
   if (filteredDistributions.length > 0) {
     return filteredDistributions[0].KID;

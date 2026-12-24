@@ -116,7 +116,12 @@ export async function updateDonation(
       }
     } else {
       // For non-fundraiser donations, use the existing KID consolidation logic
-      const existingBySplitKID = await DAO.distributions.getKIDbySplit(validatedDistribution);
+      const existingBySplitKID = await DAO.distributions.getKIDbySplit(
+        validatedDistribution,
+        undefined,
+        undefined,
+        existingDonation.KID,
+      );
 
       if (existingBySplitKID != null && existingBySplitKID === validatedDistribution.kid) {
         // No change

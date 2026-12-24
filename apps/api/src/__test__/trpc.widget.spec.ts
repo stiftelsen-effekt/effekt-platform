@@ -259,6 +259,43 @@ describe("tRPC widget router", () => {
       expect(addPaymentIntent).toHaveBeenCalledExactlyOnceWith(500, methods.BANK, "12345678");
     });
 
+    it("gives a donation with a campaign code a KID of its own", async () => {
+      const bySplit = vi.mocked(DAO.distributions.getKIDbySplit).mockResolvedValue("11112222");
+      const addCode = vi.mocked(DAO.donationReferralCodes.add);
+
+      const withCode = await anonymous().registerDonation({
+        ...widgetBody(),
+        referralCode: " AUTUMN ",
+      });
+      expect(withCode.KID).toBe("12345678");
+      expect(bySplit).not.toHaveBeenCalled();
+      expect(addDistribution).toHaveBeenCalledOnce();
+      expect(addCode).toHaveBeenCalledExactlyOnceWith("12345678", "AUTUMN");
+
+      // Without a code (or with a blank one) the KID with the same split is still reused
+      const without = await anonymous().registerDonation({ ...widgetBody(), referralCode: "  " });
+      expect(without.KID).toBe("11112222");
+      expect(addDistribution).toHaveBeenCalledOnce();
+      expect(addCode).toHaveBeenCalledOnce();
+    });
+
+    it("stores the campaign code before the Vipps payment is started", async () => {
+      const addCode = vi.mocked(DAO.donationReferralCodes.add);
+      const initiateOrder = vi
+        .spyOn(vipps, "initiateOrder")
+        .mockResolvedValue({ orderId: "order-1", externalPaymentUrl: "https://vipps.example/pay" });
+      vi.spyOn(vipps, "pollOrder").mockReturnValue(undefined);
+
+      await anonymous().registerDonation({
+        ...widgetBody(),
+        method: methods.VIPPS,
+        referralCode: "AUTUMN",
+      });
+      expect(addCode.mock.invocationCallOrder[0]).toBeLessThan(
+        initiateOrder.mock.invocationCallOrder[0],
+      );
+    });
+
     it("does exactly what POST /donations/register does", async () => {
       vi.useFakeTimers({ now: Date.parse("2026-10-30T12:00:00Z"), toFake: ["Date"] });
       const app = express();

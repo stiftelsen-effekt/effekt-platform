@@ -391,6 +391,25 @@ describe("tRPC vipps router", () => {
       expect(changeMailStub).toHaveBeenCalledWith("agr_TEST1", "SHARES", "87654321");
     });
 
+    it("looks up the split with the agreement's own KID, so an unchanged split keeps it", async () => {
+      vi.spyOn(DAO.vipps, "getAgreement").mockResolvedValue(dbAgreement);
+      stubReferences();
+      const bySplit = vi
+        .spyOn(DAO.distributions, "getKIDbySplit")
+        .mockResolvedValue(dbAgreement.KID);
+      const addStub = vi.spyOn(DAO.distributions, "add").mockResolvedValue(true as any);
+      vi.spyOn(DAO.vipps, "updateAgreementKID").mockResolvedValue(true);
+
+      const res = await admin().vipps.agreements.updateDistribution({
+        id: "agr_TEST1",
+        distribution,
+      });
+
+      expect(bySplit.mock.calls[0][3]).toBe(dbAgreement.KID);
+      expect(res).toStrictEqual({ KID: dbAgreement.KID });
+      expect(addStub).not.toHaveBeenCalled();
+    });
+
     it("rejects another donor's tax unit", async () => {
       vi.spyOn(DAO.vipps, "getAgreement").mockResolvedValue(dbAgreement);
       stubReferences();
