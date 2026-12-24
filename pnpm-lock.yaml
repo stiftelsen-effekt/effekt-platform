@@ -485,7 +485,7 @@ importers:
         version: 1.12.1(supports-color@8.1.1)
       mysql2:
         specifier: ^3.26.1
-        version: 3.26.1(@types/node@24.19.5)
+        version: 3.27.0(@types/node@24.19.5)
       norwegian-workdays:
         specifier: 'catalog:'
         version: https://codeload.github.com/stiftelsen-effekt/norwegian-workdays/tar.gz/f1d4ad8529ce383bc7876c528a0f557c1a445417
@@ -9296,8 +9296,8 @@ packages:
     peerDependencies:
       '@types/node': '>= 8'
 
-  mysql2@3.26.1:
-    resolution: {integrity: sha512-oaKGziozCVXn3/UQyGIvtSqdWyjbPx04+7/p9QAWOmPkUVSirQpzYaiT6stQys2dOeakrHvM4q46YUXpmUkt8w==}
+  mysql2@3.27.0:
+    resolution: {integrity: sha512-KpQtTHxL5zxnAgkxeTGxqD7IJozLIXleWLXw814ic07jY/+1N6r2CFjdvzdwGmN8hmKRbkFzWSPigEhpubliLw==}
     engines: {node: '>= 8.0'}
     peerDependencies:
       '@types/node': '>= 8'
@@ -20933,7 +20933,7 @@ snapshots:
       named-placeholders: 1.1.6
       sql-escaper: 1.5.2
 
-  mysql2@3.26.1(@types/node@24.19.5):
+  mysql2@3.27.0(@types/node@24.19.5):
     dependencies:
       '@types/node': 24.19.5
       aws-ssl-profiles: 1.1.2
