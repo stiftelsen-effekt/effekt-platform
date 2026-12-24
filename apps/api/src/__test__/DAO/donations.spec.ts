@@ -175,6 +175,27 @@ describe("DAO donations", () => {
       expect(result.rows[0].campaignCode).toBe("AUTUMN26");
     });
 
+    it("breaks ties on the donation id for every sort column, so pages don't overlap", async () => {
+      const sorts: [string, object][] = [
+        ["campaignCode", {}],
+        ["donor", {}],
+        ["paymentMethod", {}],
+        ["taxUnitType", {}],
+        ["timestamp", {}],
+        ["sum", {}],
+        ["sum", { organizationIDs: [12] }],
+      ];
+      for (const [id, filter] of sorts) {
+        const queryStub = stubPageAndTotals(
+          donationRow({ sum_confirmed: 1000 }),
+          totalsRow({ full_count: 1, full_sum: 1000, full_avg: 1000 }),
+        );
+        await DAO.donations.getAll({ id, desc: true }, 0, 10, filter as any, RequestLocale.NO);
+        expect(calls(queryStub).pageSql).toMatch(/ORDER BY \S+ DESC, Donations\.ID DESC\s+LIMIT/);
+        queryStub.mockRestore();
+      }
+    });
+
     it("is null when the donation's KID has no campaign code", async () => {
       stubPageAndTotals(
         donationRow({ sum_confirmed: 1000 }),
