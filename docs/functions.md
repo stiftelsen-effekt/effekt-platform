@@ -6,8 +6,8 @@ Each function is a package of the pnpm workspace, with `lint`, `format` and (whe
 
 ## api-scheduled
 
-Dispatcher that Cloud Scheduler calls (as `api-scheduled@`, OIDC) with `?type=ocr|avtalegiro|avtalegiro_retry|vipps|vipps_sync|vipps_charges|auth0check|followup|mailchimp|exchangerates|impactdiff`.
-It fetches an Auth0 client-credentials token and calls the matching `/scheduled/*` endpoint on effektapi.
+Dispatcher that Cloud Scheduler calls (as `api-scheduled@`, OIDC) with `?type=ocr|avtalegiro|avtalegiro_retry|vipps|vipps_sync|vipps_charges|auth0check|followup|mailchimp|exchangerates|giftcardsms|impactdiff`.
+It calls the matching `/scheduled/*` endpoint on effektapi with an Auth0 client-credentials token. The token is cached in the instance until shortly before it expires, because the Auth0 plan only includes 1,000 machine-to-machine tokens a month.
 
 Recovered on 2026-10-23 from the deployed source (it was previously deployed from the console). Deploy with `./deploy.sh`.
 
