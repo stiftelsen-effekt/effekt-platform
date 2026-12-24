@@ -26,6 +26,9 @@ describe("auth0 Management API helpers", function () {
   function stubAuth0Calls(options: {
     users?: unknown[];
     usersStatus?: number;
+    /** Pages of the user search by donor id */
+    searchPages?: unknown[][];
+    searchStatus?: number;
     patchStatuses?: Record<string, number>;
   }) {
     fetchStub.mockImplementation(async (url: string, init?: RequestInit) => {
@@ -37,6 +40,11 @@ describe("auth0 Management API helpers", function () {
 
       if (href.includes("/users-by-email")) {
         return jsonResponse(options.usersStatus ?? 200, options.users ?? []);
+      }
+
+      if (href.includes("/api/v2/users?")) {
+        const page = Number(new URL(href).searchParams.get("page"));
+        return jsonResponse(options.searchStatus ?? 200, options.searchPages?.[page] ?? []);
       }
 
       const patchMatch = href.match(/\/api\/v2\/users\/(.+)$/);
@@ -82,143 +90,87 @@ describe("auth0 Management API helpers", function () {
   });
 
   describe("repointAuth0DonorIdOnMerge", function () {
-    it("does nothing when no Auth0 user exists for the loser email", async function () {
-      stubAuth0Calls({ users: [] });
-
-      const result = await repointAuth0DonorIdOnMerge(loserId, winnerId, loserEmail);
-
-      expect(result).toStrictEqual({ updated: [], skipped: [] });
-      expect(fetchStub.mock.calls.some((args) => String(args[1]?.method) === "PATCH")).toBe(false);
+    const linkedUser = (userId: string, donorId?: unknown, email = "login@overlookhotel.com") => ({
+      user_id: userId,
+      email,
+      email_verified: true,
+      ...(donorId === undefined ? {} : { user_metadata: { "gieffektivt-user-id": donorId } }),
     });
 
-    it("PATCHes users whose metadata still has the loser donor id", async function () {
-      stubAuth0Calls({
-        users: [
-          {
-            user_id: "auth0|abc",
-            email: loserEmail,
-            email_verified: true,
-            user_metadata: { "gieffektivt-user-id": loserId },
-          },
-        ],
-      });
+    const patchCalls = () => fetchStub.mock.calls.filter((args) => args[1]?.method === "PATCH");
 
-      const result = await repointAuth0DonorIdOnMerge(loserId, winnerId, loserEmail);
+    it("does nothing when no login is linked to the loser", async function () {
+      stubAuth0Calls({ searchPages: [[]] });
 
-      expect(result.updated).toStrictEqual(["auth0|abc"]);
-      expect(result.skipped).toStrictEqual([]);
+      expect(await repointAuth0DonorIdOnMerge(loserId, winnerId)).toStrictEqual([]);
+      expect(patchCalls()).toHaveLength(0);
+    });
 
-      const patchCall = fetchStub.mock.calls.find((args) => args[1]?.method === "PATCH");
-      if (!patchCall) throw new Error("Expected a PATCH request to Auth0");
-      expect(String(patchCall[0])).toBe(
-        "https://gieffektivt.eu.auth0.com/api/v2/users/auth0%7Cabc",
+    it("re-points a login whose email differs from the donor's", async function () {
+      stubAuth0Calls({ users: [], searchPages: [[linkedUser("auth0|abc", loserId)]] });
+
+      expect(await repointAuth0DonorIdOnMerge(loserId, winnerId)).toStrictEqual(["auth0|abc"]);
+
+      const search = fetchStub.mock.calls.find((args) => String(args[0]).includes("/users?"));
+      expect(new URL(String(search?.[0])).searchParams.get("q")).toBe(
+        `user_metadata.gieffektivt-user-id:${loserId}`,
       );
-      expect(JSON.parse(String(patchCall[1].body))).toStrictEqual({
+      const [url, init] = patchCalls()[0];
+      expect(String(url)).toBe("https://gieffektivt.eu.auth0.com/api/v2/users/auth0%7Cabc");
+      expect(JSON.parse(String(init.body))).toStrictEqual({
         user_metadata: { "gieffektivt-user-id": winnerId },
       });
     });
 
-    it("treats a string metadata donor id as a match", async function () {
+    it("re-points every login linked to the loser, also with a string donor id", async function () {
       stubAuth0Calls({
-        users: [
-          {
-            user_id: "auth0|string-id",
-            email: loserEmail,
-            email_verified: true,
-            user_metadata: { "gieffektivt-user-id": String(loserId) },
-          },
-        ],
+        searchPages: [[linkedUser("auth0|one", loserId), linkedUser("auth0|two", String(loserId))]],
       });
 
-      const result = await repointAuth0DonorIdOnMerge(loserId, winnerId, loserEmail);
-
-      expect(result.updated).toStrictEqual(["auth0|string-id"]);
+      expect(await repointAuth0DonorIdOnMerge(loserId, winnerId)).toStrictEqual([
+        "auth0|one",
+        "auth0|two",
+      ]);
     });
 
-    it("skips users that do not have the loser donor id", async function () {
+    it("reads every page of the search", async function () {
+      const firstPage = Array.from({ length: 100 }, (_, i) => linkedUser(`auth0|${i}`, loserId));
+      stubAuth0Calls({ searchPages: [firstPage, [linkedUser("auth0|last", loserId)]] });
+
+      const updated = await repointAuth0DonorIdOnMerge(loserId, winnerId);
+
+      expect(updated).toHaveLength(101);
+      expect(updated.at(-1)).toBe("auth0|last");
+    });
+
+    it("leaves search results that are linked to another donor alone", async function () {
       stubAuth0Calls({
-        users: [
-          {
-            user_id: "google-oauth2|other",
-            email: loserEmail,
-            email_verified: true,
-            user_metadata: { "gieffektivt-user-id": 999 },
-          },
-          {
-            user_id: "auth0|no-meta",
-            email: loserEmail,
-            email_verified: true,
-          },
-        ],
+        searchPages: [[linkedUser("auth0|other", 999), linkedUser("auth0|no-metadata")]],
       });
 
-      const result = await repointAuth0DonorIdOnMerge(loserId, winnerId, loserEmail);
-
-      expect(result.updated).toStrictEqual([]);
-      expect(result.skipped).toStrictEqual(["google-oauth2|other", "auth0|no-meta"]);
-      expect(fetchStub.mock.calls.some((args) => String(args[1]?.method) === "PATCH")).toBe(false);
+      expect(await repointAuth0DonorIdOnMerge(loserId, winnerId)).toStrictEqual([]);
+      expect(patchCalls()).toHaveLength(0);
     });
 
-    it("updates only the matching identity when several Auth0 users share an email", async function () {
+    it("throws when the search fails", async function () {
+      stubAuth0Calls({ searchStatus: 503 });
+
+      await expect(repointAuth0DonorIdOnMerge(loserId, winnerId)).rejects.toThrow(/503/);
+    });
+
+    it("throws when an update fails", async function () {
       stubAuth0Calls({
-        users: [
-          {
-            user_id: "auth0|password",
-            email: loserEmail,
-            email_verified: true,
-            user_metadata: { "gieffektivt-user-id": loserId },
-          },
-          {
-            user_id: "google-oauth2|winner-already",
-            email: loserEmail,
-            email_verified: true,
-            user_metadata: { "gieffektivt-user-id": winnerId },
-          },
-        ],
+        searchPages: [[linkedUser("auth0|fail", loserId)]],
+        patchStatuses: { "auth0|fail": 403 },
       });
 
-      const result = await repointAuth0DonorIdOnMerge(loserId, winnerId, loserEmail);
-
-      expect(result.updated).toStrictEqual(["auth0|password"]);
-      expect(result.skipped).toStrictEqual(["google-oauth2|winner-already"]);
+      await expect(repointAuth0DonorIdOnMerge(loserId, winnerId)).rejects.toThrow(/403/);
     });
 
-    it("does not throw when the Management API lookup fails", async function () {
-      stubAuth0Calls({ usersStatus: 503 });
+    it("does nothing without Management API credentials", async function () {
+      process.env.AUTH0_CLIENT_ID = "";
 
-      const result = await repointAuth0DonorIdOnMerge(loserId, winnerId, loserEmail);
-
-      expect(result).toStrictEqual({ updated: [], skipped: [] });
-    });
-
-    it("continues when a PATCH fails", async function () {
-      stubAuth0Calls({
-        users: [
-          {
-            user_id: "auth0|fail",
-            email: loserEmail,
-            email_verified: true,
-            user_metadata: { "gieffektivt-user-id": loserId },
-          },
-          {
-            user_id: "auth0|ok",
-            email: loserEmail,
-            email_verified: true,
-            user_metadata: { "gieffektivt-user-id": loserId },
-          },
-        ],
-        patchStatuses: { "auth0|fail": 403, "auth0|ok": 200 },
-      });
-
-      const result = await repointAuth0DonorIdOnMerge(loserId, winnerId, loserEmail);
-
-      expect(result.updated).toStrictEqual(["auth0|ok"]);
-    });
-
-    it("skips the lookup when the loser has no email", async function () {
-      const result = await repointAuth0DonorIdOnMerge(loserId, winnerId, "");
-
-      expect(result).toStrictEqual({ updated: [], skipped: [] });
+      expect(await repointAuth0DonorIdOnMerge(loserId, winnerId)).toStrictEqual([]);
       expect(fetchStub).not.toHaveBeenCalled();
     });
   });

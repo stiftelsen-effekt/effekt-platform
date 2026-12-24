@@ -12,12 +12,14 @@ import { connectDonationsForFirstTaxUnit } from "./tax";
  * each transport can map them to its own status codes.
  */
 
-export type DonorServiceErrorKind = "BAD_REQUEST" | "NOT_FOUND" | "CONFLICT";
+export type DonorServiceErrorKind =
+  "BAD_REQUEST" | "NOT_FOUND" | "CONFLICT" | "SERVICE_UNAVAILABLE";
 
 const httpStatusByKind: Record<DonorServiceErrorKind, number> = {
   BAD_REQUEST: 400,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  SERVICE_UNAVAILABLE: 503,
 };
 
 export class DonorServiceError extends Error {
@@ -50,7 +52,7 @@ export async function createDonor(email: string, name: string): Promise<number> 
  * Merges the origin donor into the destination donor. merge_donors moves the origin
  * donor's rows over and then deletes the origin donor. Before that, Auth0 users whose
  * user_metadata points at the origin donor are re-pointed to the destination, so a
- * Min side login keeps working after the merge.
+ * Min side login keeps working after the merge. If that fails nothing is merged.
  */
 export async function mergeDonors(originId: number, destinationId: number): Promise<void> {
   /**
@@ -68,12 +70,16 @@ export async function mergeDonors(originId: number, destinationId: number): Prom
     throw new DonorServiceError("NOT_FOUND", "Donor not found");
   }
 
-  // The origin donor is deleted by merge_donors, so its email is read first.
-  // Auth0 failures are logged and must not block the merge.
+  // The merge can't be undone, and a login still pointing at the deleted donor loses access to
+  // its donations, so stop here if Auth0 can't be updated. Trying again is safe.
   try {
-    await auth0.repointAuth0DonorIdOnMerge(originId, destinationId, donorOrigin.email);
+    await auth0.repointAuth0DonorIdOnMerge(originId, destinationId);
   } catch (error) {
     console.error("Failed to re-point Auth0 donor ID on merge:", error);
+    throw new DonorServiceError(
+      "SERVICE_UNAVAILABLE",
+      "The donors were not merged, because their Min side logins could not be updated in Auth0. Try again.",
+    );
   }
 
   await DAO.donors.mergeDonors(originId, destinationId);
