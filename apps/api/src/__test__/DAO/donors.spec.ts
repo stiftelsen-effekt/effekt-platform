@@ -118,5 +118,28 @@ describe("DAO donors", () => {
         pages: 0,
       });
     });
+
+    it("breaks ties on the donor id for every sort column, so pages don't overlap", async () => {
+      const queryStub = vi.spyOn(DAO, "query").mockResolvedValue([[], []]);
+      for (const id of [
+        "name",
+        "email",
+        "registered",
+        "lastDonationDate",
+        "donationsCount",
+        "donationsSum",
+      ]) {
+        for (const desc of [true, false]) {
+          await DAO.donors.getAll({ id, desc }, 0, 10, null, RequestLocale.NO);
+          const direction = desc ? "DESC" : "ASC";
+          expect(queryStub.mock.lastCall![0]).toMatch(
+            new RegExp(`ORDER BY FD\\.\\w+ ${direction}, FD\\.ID ${direction}\\s+LIMIT`),
+          );
+        }
+      }
+
+      await DAO.donors.getAll(sort, 0, 10, null, RequestLocale.NO);
+      expect(queryStub.mock.lastCall![0]).toMatch(/ORDER BY FD\.ID DESC\s+LIMIT/);
+    });
   });
 });

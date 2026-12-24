@@ -143,6 +143,8 @@ async function getAll(
     throw new Error(`Invalid sort column: ${sort.id}`);
   }
   const sortColumn = sortColumnEntry[1];
+  // Unique tie-break, so rows don't repeat or go missing between pages
+  const tieBreak = sort.id === "id" ? "" : `, FD.ID ${sort.desc ? "DESC" : "ASC"}`;
 
   let whereClauses: string[] = [];
   let joins: string[] = [];
@@ -457,7 +459,7 @@ async function getAll(
     FROM FilteredDonors FD
     CROSS JOIN TotalCount TC
     CROSS JOIN TotalSum TS
-    ORDER BY ${exactMatchOrder}${sortColumn} ${sort.desc ? "DESC" : "ASC"}
+    ORDER BY ${exactMatchOrder}${sortColumn} ${sort.desc ? "DESC" : "ASC"}${tieBreak}
     LIMIT ${sqlString.escape(limit)} OFFSET ${sqlString.escape(page * limit)};
   `;
 

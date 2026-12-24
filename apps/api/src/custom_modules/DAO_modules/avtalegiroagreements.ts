@@ -475,6 +475,8 @@ async function getAgreements(
     throw new Error(`Invalid sort column: ${sort.id}`);
   }
   const sortColumn = sortColumnEntry[1];
+  // Unique tie-break, so rows don't repeat or go missing between pages
+  const tieBreak = sort.id === "id" ? "" : `, FA.ID ${sort.desc ? "DESC" : "ASC"}`;
 
   let whereClauses: string[] = [];
   let joins: string[] = [
@@ -574,7 +576,7 @@ async function getAgreements(
     FROM FilteredAgreements FA
     CROSS JOIN TotalCount TC
     CROSS JOIN TotalStats TS
-    ORDER BY ${sortColumn} ${sort.desc ? "DESC" : "ASC"}
+    ORDER BY ${sortColumn} ${sort.desc ? "DESC" : "ASC"}${tieBreak}
     LIMIT ${sqlString.escape(limit)} OFFSET ${sqlString.escape(page * limit)};
   `;
 

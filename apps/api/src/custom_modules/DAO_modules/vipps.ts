@@ -249,6 +249,8 @@ export async function getAgreements(
   }
   const sortColumn = sortColumnEntry[1];
   const sortDirection = sort.desc ? "DESC" : "ASC";
+  // Unique tie-break, so rows don't repeat or go missing between pages
+  const tieBreak = sort.id === "id" ? "" : `, FA.ID ${sortDirection}`;
 
   const whereClauses: string[] = [];
   const joins: string[] = [`INNER JOIN Donors ON VA.donorID = Donors.ID`];
@@ -332,7 +334,7 @@ export async function getAgreements(
       TS.total_avg
     FROM FilteredAgreements FA
     CROSS JOIN TotalStats TS
-    ORDER BY ${sortColumn} ${sortDirection}
+    ORDER BY ${sortColumn} ${sortDirection}${tieBreak}
     LIMIT ${sqlString.escape(limit)} OFFSET ${sqlString.escape(page * limit)};
   `;
 

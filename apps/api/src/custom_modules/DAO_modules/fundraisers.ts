@@ -292,6 +292,9 @@ export const fundraisers = {
     if (sort) {
       sortColumn = jsDBmapping.find(([jsKey]) => jsKey === sort.id)?.[1] || "fundraiser_registered";
     }
+    // Unique tie-break, so rows don't repeat or go missing between pages
+    const tieBreak =
+      sortColumn === "fundraiser_id" ? "" : `, fundraiser_id ${sort?.desc ? "DESC" : "ASC"}`;
 
     // --- Handle Organization Filter ---
     if (filter?.organizationIDs && filter.organizationIDs.length > 0) {
@@ -419,7 +422,7 @@ export const fundraisers = {
     CROSS JOIN -- Attach the single row of overall stats to each paginated row
         OverallStats os
     ORDER BY
-        ${sortColumn} ${sort?.desc ? "DESC" : "ASC"} -- Sort by the specified column
+        ${sortColumn} ${sort?.desc ? "DESC" : "ASC"}${tieBreak} -- Sort by the specified column
     LIMIT ? OFFSET ?; -- Apply pagination
   `;
 
