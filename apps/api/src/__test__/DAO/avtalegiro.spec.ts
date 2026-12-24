@@ -125,6 +125,25 @@ describe("DAO avtalegiroagreements", () => {
       expect(metaStub).not.toHaveBeenCalled();
     });
 
+    it("Should put the campaign codes back on the original KID", async () => {
+      const copyCodes = vi
+        .spyOn(DAO.donationReferralCodes, "copyBetweenKIDs")
+        .mockResolvedValue(undefined);
+
+      await DAO.avtalegiroagreements.replaceDistribution(
+        originalDistribution,
+        newKid,
+        newDistributionInput,
+      );
+
+      expect(copyCodes).toHaveBeenCalledOnce();
+      expect(copyCodes.mock.calls[0].slice(0, 2)).toStrictEqual([newKid, originalDistribution.kid]);
+      // They reference the distribution on the original KID, so it is added first
+      expect(distributionAddStub.mock.invocationCallOrder[0]).toBeLessThan(
+        copyCodes.mock.invocationCallOrder[0],
+      );
+    });
+
     it("Should abort and rollback if updating KID fails", async () => {
       queryStub.mockRejectedValueOnce(new Error("Error"));
 

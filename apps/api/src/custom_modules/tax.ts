@@ -69,6 +69,7 @@ export async function connectDonationsForFirstTaxUnit(donorId: number, taxUnitId
     };
 
     await DAO.distributions.add(newDistribution);
+    await DAO.donationReferralCodes.copyBetweenKIDs(KID, replacementKID);
 
     /**
      * Then we update the donations from before the current year to use the new KID
@@ -562,6 +563,7 @@ export async function connectGiftsToTaxUnit(
       if (!old) throw new Error(`Distribution ${kid} not found`);
       const copy = await donationHelpers.createKID(15, donorId);
       await DAO.distributions.add({ ...old, kid: copy, taxUnitId: null });
+      await DAO.donationReferralCodes.copyBetweenKIDs(kid, copy);
       earlierDonationsKept += await DAO.tax.moveDonationsBefore(kid, copy, before);
       copiedKids++;
     }

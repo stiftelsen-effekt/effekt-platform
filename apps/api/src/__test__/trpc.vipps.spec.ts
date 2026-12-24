@@ -374,6 +374,7 @@ describe("tRPC vipps router", () => {
       vi.spyOn(DAO.vipps, "getAgreement").mockResolvedValue(dbAgreement);
       stubReferences();
       vi.spyOn(DAO.distributions, "getKIDbySplit").mockResolvedValue(null);
+      vi.spyOn(DAO.donationReferralCodes, "vippsAgreementHasCode").mockResolvedValue(false);
       vi.spyOn(donationHelpers, "createKID").mockResolvedValue("87654321");
       const addStub = vi.spyOn(DAO.distributions, "add").mockResolvedValue(true as any);
       const kidStub = vi.spyOn(DAO.vipps, "updateAgreementKID").mockResolvedValue(true);
@@ -389,6 +390,29 @@ describe("tRPC vipps router", () => {
       );
       expect(kidStub).toHaveBeenCalledWith("agr_TEST1", "87654321");
       expect(changeMailStub).toHaveBeenCalledWith("agr_TEST1", "SHARES", "87654321");
+    });
+
+    it("takes a campaign code along to a new KID, also when the split has one already", async () => {
+      vi.spyOn(DAO.vipps, "getAgreement").mockResolvedValue(dbAgreement);
+      stubReferences();
+      vi.spyOn(DAO.distributions, "getKIDbySplit").mockResolvedValue("55556666");
+      vi.spyOn(DAO.donationReferralCodes, "vippsAgreementHasCode").mockResolvedValue(true);
+      vi.spyOn(donationHelpers, "createKID").mockResolvedValue("87654321");
+      vi.spyOn(DAO.distributions, "add").mockResolvedValue(true as any);
+      const copy = vi
+        .spyOn(DAO.donationReferralCodes, "copyFromVippsAgreement")
+        .mockResolvedValue(undefined);
+      const kidStub = vi.spyOn(DAO.vipps, "updateAgreementKID").mockResolvedValue(true);
+
+      const res = await admin().vipps.agreements.updateDistribution({
+        id: "agr_TEST1",
+        distribution,
+      });
+
+      expect(res).toStrictEqual({ KID: "87654321" });
+      expect(copy).toHaveBeenCalledExactlyOnceWith("agr_TEST1", "87654321");
+      // The codes are read from the agreement's KID, so they are copied before it changes
+      expect(copy.mock.invocationCallOrder[0]).toBeLessThan(kidStub.mock.invocationCallOrder[0]);
     });
 
     it("looks up the split with the agreement's own KID, so an unchanged split keeps it", async () => {

@@ -86,11 +86,6 @@ export async function updateDonation(
 ): Promise<void> {
   const donationId: number = existingDonation.id;
 
-  await DAO.donations.update({
-    id: donationId,
-    ...changes,
-  });
-
   if (distribution) {
     const validatedDistribution = validateDistribution(distribution);
 
@@ -123,9 +118,15 @@ export async function updateDonation(
         existingDonation.KID,
       );
 
+      // A campaign code follows the donation, on a KID of its own: on a KID that is reused it would
+      // count for the other donations too
+      const hasCode =
+        existingBySplitKID !== existingDonation.KID &&
+        (await DAO.donationReferralCodes.donationHasCode(donationId));
+
       if (existingBySplitKID != null && existingBySplitKID === validatedDistribution.kid) {
         // No change
-      } else if (existingBySplitKID != null) {
+      } else if (existingBySplitKID != null && !hasCode) {
         // Use an existing KID for a distribution matching the split
         await DAO.donations.updateKIDById(donationId, existingBySplitKID);
       } else {
@@ -136,6 +137,7 @@ export async function updateDonation(
           // Overwrite the KID with the new one
           kid: newKid,
         });
+        if (hasCode) await DAO.donationReferralCodes.copyToNewKID(donationId, newKid);
         await DAO.donations.updateKIDById(donationId, newKid);
       }
     }
@@ -144,5 +146,44 @@ export async function updateDonation(
       console.log("UPDATE DONOR ID");
       await DAO.donations.updateDonorId(donationId, validatedDistribution.donorId);
     }
+  }
+
+  // After the move, which finds the donation's campaign codes by its old time
+  if (changes.timestamp) await keepCodeAt(existingDonation, changes.timestamp);
+  await DAO.donations.update({
+    id: donationId,
+    ...changes,
+  });
+}
+
+/**
+ * A campaign code only counts for donations made after it was entered (referralCode.ts), so moving
+ * a donation's time back could drop its code. Moves the code's time back too, on a KID of the
+ * donation's own, since it would count for older donations on a shared one.
+ */
+async function keepCodeAt(donation: ExistingDonation, timestamp: Date): Promise<void> {
+  if (!(await DAO.donationReferralCodes.losesCodeAt(donation.id, timestamp))) return;
+
+  const shared = await DAO.donationReferralCodes.donationSharesKID(donation.id);
+  const newKID = shared ? await donationHelpers.createKID() : null;
+
+  const transaction = await DAO.startTransaction();
+  try {
+    if (newKID) {
+      // Shared, so the donation wasn't just moved to a KID of its own: this is still its KID
+      await DAO.distributions.copyToNewKID(
+        donation.KID,
+        newKID,
+        donation.distribution.fundraiserTransactionId ?? null,
+        transaction,
+      );
+      await DAO.donationReferralCodes.copyToNewKID(donation.id, newKID, transaction);
+      await DAO.donations.updateKIDById(donation.id, newKID, transaction);
+    }
+    await DAO.donationReferralCodes.moveCodesBackTo(donation.id, timestamp, transaction);
+    await DAO.commitTransaction(transaction);
+  } catch (ex) {
+    await DAO.rollbackTransaction(transaction);
+    throw ex;
   }
 }

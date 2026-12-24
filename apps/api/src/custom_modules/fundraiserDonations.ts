@@ -39,6 +39,7 @@ export async function attachDonationToFundraiser(
       fundraiserTransactionId,
       transaction,
     );
+    await DAO.donationReferralCodes.copyToNewKID(donation.id, newKID, transaction);
     await DAO.donations.updateKIDById(donation.id, newKID, transaction);
     await DAO.commitTransaction(transaction);
   } catch (ex) {
@@ -50,7 +51,8 @@ export async function attachDonationToFundraiser(
 
 /**
  * Moves the donation to a KID with the same donor, tax unit and split that is not in a
- * fundraiser: an existing one if there is one, else a new copy. The fundraiser KID and its
+ * fundraiser: an existing one if there is one, else a new copy. A donation with a campaign code
+ * always gets a new copy, which takes the code along. The fundraiser KID and its
  * transaction stay, so other donations on that KID still count; one left without donations no
  * longer shows on the fundraiser. Returns the KID the donation is on now.
  */
@@ -59,16 +61,20 @@ export async function detachDonationFromFundraiser(donation: {
   KID: string;
 }): Promise<string> {
   const split = await DAO.distributions.getSplitByKID(donation.KID);
-  const existingKID = await DAO.distributions.getKIDbySplit({
-    donorId: split.donorId,
-    taxUnitId: split.taxUnitId ?? null,
-    causeAreas: split.causeAreas,
-  });
+  const hasCode = await DAO.donationReferralCodes.donationHasCode(donation.id);
+  const existingKID = hasCode
+    ? null
+    : await DAO.distributions.getKIDbySplit({
+        donorId: split.donorId,
+        taxUnitId: split.taxUnitId ?? null,
+        causeAreas: split.causeAreas,
+      });
   const newKID = existingKID ?? (await donationHelpers.createKID());
 
   const transaction = await DAO.startTransaction();
   try {
     if (!existingKID) await DAO.distributions.copyToNewKID(donation.KID, newKID, null, transaction);
+    if (hasCode) await DAO.donationReferralCodes.copyToNewKID(donation.id, newKID, transaction);
     await DAO.donations.updateKIDById(donation.id, newKID, transaction);
     await DAO.commitTransaction(transaction);
   } catch (ex) {

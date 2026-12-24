@@ -131,11 +131,18 @@ export async function updateAgreementDistribution(
     existingAgreement.KID,
   );
 
-  if (existingDistributionKID) {
+  // The agreement's campaign code counts for all its charges, so it follows the agreement, on a KID
+  // of its own: on a KID that is reused it would count for the donor's other donations too
+  const hasCode =
+    existingDistributionKID !== existingAgreement.KID &&
+    (await DAO.donationReferralCodes.vippsAgreementHasCode(agreementId));
+
+  if (existingDistributionKID && !hasCode) {
     KID = existingDistributionKID;
   } else {
     KID = await donationHelpers.createKID();
     await DAO.distributions.add({ ...validatedDistribution, kid: KID });
+    if (hasCode) await DAO.donationReferralCodes.copyFromVippsAgreement(agreementId, KID);
   }
 
   const response = await DAO.vipps.updateAgreementKID(agreementId, KID);

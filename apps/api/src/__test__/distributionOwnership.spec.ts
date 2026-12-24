@@ -128,6 +128,7 @@ describe("distribution ownership", () => {
     });
 
     it("accepts the owner's own tax unit", async () => {
+      vi.spyOn(DAO.donationReferralCodes, "vippsAgreementHasCode").mockResolvedValue(false);
       const result = await updateAgreementDistribution("agr_1", {
         donorId: OWNER,
         taxUnitId: 70,
