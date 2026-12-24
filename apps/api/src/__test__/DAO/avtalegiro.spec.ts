@@ -1,5 +1,6 @@
 import { describe, it, beforeEach, afterEach, expect, vi } from "vitest";
 import { DAO } from "../../custom_modules/DAO";
+import { RequestLocale } from "../../middleware/locale";
 import { Distribution, DistributionInput } from "../../schemas/types";
 
 describe("DAO avtalegiroagreements", () => {
@@ -282,6 +283,38 @@ describe("DAO avtalegiroagreements", () => {
       const queryStub = vi.spyOn(DAO, "query").mockResolvedValue([[{ ID: 7, donorId: 12 }], []]);
       expect(await DAO.avtalegiroagreements.getAgreement(7)).toStrictEqual({ ID: 7, donorId: 12 });
       expect(queryStub.mock.calls[0][0]).toContain("Donors.ID as donorId");
+    });
+  });
+
+  describe("getAgreements", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("breaks ties on the agreement id for every sort column, so pages don't overlap", async () => {
+      const queryStub = vi.spyOn(DAO, "query").mockResolvedValue([[], []]);
+      for (const id of [
+        "active",
+        "kid",
+        "paymentDate",
+        "created",
+        "cancelled",
+        "lastUpdated",
+        "notice",
+        "full_name",
+        "amount",
+      ]) {
+        for (const desc of [true, false]) {
+          await DAO.avtalegiroagreements.getAgreements({ id, desc }, 0, 10, null, RequestLocale.NO);
+          const direction = desc ? "DESC" : "ASC";
+          expect(queryStub.mock.lastCall![0]).toMatch(
+            new RegExp(`ORDER BY FA\\.\\w+ ${direction}, FA\\.ID ${direction}\\s+LIMIT`),
+          );
+        }
+      }
+
+      await DAO.avtalegiroagreements.getAgreements(undefined, 0, 10, null, RequestLocale.NO);
+      expect(queryStub.mock.lastCall![0]).toMatch(/ORDER BY FA\.ID DESC\s+LIMIT/);
     });
   });
 });
