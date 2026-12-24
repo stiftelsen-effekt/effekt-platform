@@ -166,8 +166,10 @@ describe("DAO donations", () => {
 
       const { pageSql } = calls(queryStub);
       expect(pageSql).toContain("FROM Donation_referral_codes");
-      expect(pageSql).toContain("GROUP BY KID");
-      expect(pageSql).toContain("CampaignCodes.campaign_codes");
+      expect(pageSql).toContain("DRC.Timestamp <= Donations.timestamp_confirmed + INTERVAL 2 DAY");
+      expect(pageSql).toContain(
+        "DRC_F.Timestamp <= Donations.timestamp_confirmed + INTERVAL 2 DAY",
+      );
       expect(pageSql).toContain("EXISTS (");
       expect(pageSql).toContain("DRC_F.Referral_code LIKE '%autumn%'");
       expect(result.rows[0].campaignCode).toBe("AUTUMN26");
@@ -405,8 +407,8 @@ describe("DAO donations", () => {
 
       const sql = queryStub.mock.calls[0][0] as string;
       expect(sql).toContain("FROM Donation_referral_codes");
-      expect(sql).toContain("GROUP BY KID");
-      expect(sql).toContain("ON CampaignCodes.KID = Donation.KID_fordeling");
+      expect(sql).toContain("DRC.KID = Donation.KID_fordeling");
+      expect(sql).toContain("DRC.Timestamp <= Donation.timestamp_confirmed + INTERVAL 2 DAY");
       expect(result[0].campaignCode).toBe("AUTUMN, SPRING");
     });
 
