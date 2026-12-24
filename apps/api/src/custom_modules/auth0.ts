@@ -146,62 +146,75 @@ async function updateUserMetadata(
   }
 }
 
+const USERS_PER_PAGE = 100;
+
 /**
- * After an admin merge the origin donor is deleted. If that donor had a Min
- * side login, Auth0 still has the old donor id in user_metadata and the JWT
- * claim is minted from it on next login. Re-point matching Auth0 users to the
- * surviving donor.
+ * Finds the Auth0 users linked to a donor through the donor id in user_metadata, whatever email
+ * they log in with. Auth0's search index lags a few seconds behind updates.
+ */
+async function getUsersByDonorId(donorId: number): Promise<Auth0User[]> {
+  const token = await getManagementToken();
+  const users: Auth0User[] = [];
+
+  for (let page = 0; ; page++) {
+    const params = new URLSearchParams({
+      q: `user_metadata.${getDonorIdMetadataKey()}:${donorId}`,
+      search_engine: "v3",
+      per_page: String(USERS_PER_PAGE),
+      page: String(page),
+    });
+    const response = await fetch(`https://${AUTH0_DOMAIN}/api/v2/users?${params}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) {
+      throw new Error(`Auth0 API error: ${response.status} ${response.statusText}`);
+    }
+
+    const pageUsers: Auth0User[] = await response.json();
+    users.push(...pageUsers);
+    if (pageUsers.length < USERS_PER_PAGE) break;
+  }
+
+  return users.filter((user) => metadataHasDonorId(user, donorId));
+}
+
+/**
+ * Points every Auth0 user linked to the donor that a merge deletes (the loser) to the donor that
+ * is kept (the winner). The JWT's donor id claim is minted from user_metadata, so a login that is
+ * missed ends up without a donor in Min side.
  *
- * Auth0 failures are logged and swallowed so they never block the DB merge.
+ * Throws if the lookup or any update fails, so the caller can stop before deleting the donor.
+ * Running it again is safe: users already moved no longer match the loser.
+ *
+ * Does nothing without Management API credentials (Sweden, local development and previews).
+ * @returns The ids of the updated Auth0 users
  */
 export async function repointAuth0DonorIdOnMerge(
   loserDonorId: number,
   winnerDonorId: number,
-  loserEmail: string,
-): Promise<{ updated: string[]; skipped: string[] }> {
+): Promise<string[]> {
+  if (!process.env.AUTH0_CLIENT_ID || !process.env.AUTH0_CLIENT_SECRET) {
+    console.warn(
+      `Auth0 credentials are not configured, not re-pointing logins from donor ${loserDonorId}`,
+    );
+    return [];
+  }
+
+  const metadataKey = getDonorIdMetadataKey();
   const updated: string[] = [];
-  const skipped: string[] = [];
 
-  try {
-    if (!loserEmail) {
-      console.warn(`Skipping Auth0 re-point for donor ${loserDonorId}: no email`);
-      return { updated, skipped };
-    }
+  for (const user of await getUsersByDonorId(loserDonorId)) {
+    await updateUserMetadata(user.user_id, { [metadataKey]: winnerDonorId });
+    updated.push(user.user_id);
+  }
 
-    const users = await getUsersByEmail(loserEmail);
-    const metadataKey = getDonorIdMetadataKey();
-
-    for (const user of users) {
-      if (!metadataHasDonorId(user, loserDonorId)) {
-        skipped.push(user.user_id);
-        continue;
-      }
-
-      try {
-        await updateUserMetadata(user.user_id, { [metadataKey]: winnerDonorId });
-        updated.push(user.user_id);
-      } catch (error) {
-        console.error("Failed to re-point Auth0 user %s:", user.user_id, error);
-      }
-    }
-
-    if (updated.length > 0) {
-      console.log(
-        `Re-pointed ${
-          updated.length
-        } Auth0 user(s) from donor ${loserDonorId} to ${winnerDonorId}: ${updated.join(", ")}`,
-      );
-    }
-  } catch (error) {
-    console.error(
-      "Failed to re-point Auth0 users from donor %s to %s:",
-      loserDonorId,
-      winnerDonorId,
-      error,
+  if (updated.length > 0) {
+    console.log(
+      `Re-pointed ${updated.length} Auth0 user(s) from donor ${loserDonorId} to ${winnerDonorId}`,
     );
   }
 
-  return { updated, skipped };
+  return updated;
 }
 
 /** Clears the cached Management API token. Used by tests. */

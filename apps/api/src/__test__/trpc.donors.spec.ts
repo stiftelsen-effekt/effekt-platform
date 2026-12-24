@@ -406,17 +406,15 @@ describe("tRPC donors router", () => {
     it("merges donors, re-pointing Auth0 to the destination first", async () => {
       vi.spyOn(DAO.donors, "getByID").mockResolvedValue(donor as any);
       const merge = vi.spyOn(DAO.donors, "mergeDonors").mockResolvedValue(undefined);
-      const repoint = vi
-        .spyOn(auth0, "repointAuth0DonorIdOnMerge")
-        .mockResolvedValue({ updated: [], skipped: [] });
+      const repoint = vi.spyOn(auth0, "repointAuth0DonorIdOnMerge").mockResolvedValue([]);
 
       expect(await admin().donors.merge({ originId: 7, destinationId: 8 })).toBe(true);
       expect(merge.mock.calls[0]).toStrictEqual([7, 8]);
-      expect(repoint.mock.calls[0]).toStrictEqual([7, 8, donor.email]);
+      expect(repoint.mock.calls[0]).toStrictEqual([7, 8]);
       expect(repoint).toHaveBeenCalledBefore(merge);
     });
 
-    it("still merges when re-pointing Auth0 fails", async () => {
+    it("does not merge when re-pointing Auth0 fails", async () => {
       vi.spyOn(DAO.donors, "getByID").mockResolvedValue(donor as any);
       const merge = vi.spyOn(DAO.donors, "mergeDonors").mockResolvedValue(undefined);
       vi.spyOn(console, "error").mockReturnValue(undefined);
@@ -424,8 +422,12 @@ describe("tRPC donors router", () => {
         new Error("Auth0 unavailable"),
       );
 
-      expect(await admin().donors.merge({ originId: 7, destinationId: 8 })).toBe(true);
-      expect(merge).toHaveBeenCalledOnce();
+      await expectTrpcError(
+        admin().donors.merge({ originId: 7, destinationId: 8 }),
+        "SERVICE_UNAVAILABLE",
+        /not merged/,
+      );
+      expect(merge).not.toHaveBeenCalled();
     });
 
     it("refuses to merge a donor into itself", async () => {

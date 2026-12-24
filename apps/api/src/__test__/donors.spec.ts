@@ -505,29 +505,26 @@ describe("donors", () => {
             id === 100 ? (origin as any) : id === 200 ? destination : undefined,
           );
         mergeStub = vi.spyOn(DAO.donors, "mergeDonors").mockResolvedValue(undefined);
-        repointStub = vi.spyOn(auth0, "repointAuth0DonorIdOnMerge").mockResolvedValue({
-          updated: [],
-          skipped: [],
-        });
+        repointStub = vi.spyOn(auth0, "repointAuth0DonorIdOnMerge").mockResolvedValue([]);
       });
 
       it("re-points Auth0 before merging the donors", async function () {
         const response = await request(server).post("/donors/100/merge/200").expect(200);
 
         expect(response.body.content).toBe(true);
-        expect(repointStub).toHaveBeenCalledExactlyOnceWith(100, 200, origin.email);
+        expect(repointStub).toHaveBeenCalledExactlyOnceWith(100, 200);
         expect(mergeStub).toHaveBeenCalledExactlyOnceWith(100, 200);
         expect(repointStub).toHaveBeenCalledBefore(mergeStub);
       });
 
-      it("still merges when Auth0 re-pointing fails", async function () {
+      it("does not merge when Auth0 re-pointing fails", async function () {
         vi.spyOn(console, "error").mockReturnValue(undefined);
         repointStub.mockRejectedValue(new Error("Auth0 unavailable"));
 
-        const response = await request(server).post("/donors/100/merge/200").expect(200);
+        const response = await request(server).post("/donors/100/merge/200").expect(503);
 
-        expect(response.body.content).toBe(true);
-        expect(mergeStub).toHaveBeenCalledOnce();
+        expect(response.body.content).toMatch(/not merged/);
+        expect(mergeStub).not.toHaveBeenCalled();
       });
 
       it("returns 400 when merging a donor into itself", async function () {
