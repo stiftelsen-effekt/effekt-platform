@@ -96,6 +96,21 @@ describe("DAO donors", () => {
       });
     });
 
+    it("only counts campaign codes entered before the donation, in the list and the filter", async () => {
+      const queryStub = vi.spyOn(DAO, "query").mockResolvedValue([[], []]);
+
+      await DAO.donors.getAll(
+        sort,
+        0,
+        10,
+        { donorId: null, campaignCode: "autumn" } as any,
+        RequestLocale.NO,
+      );
+
+      const sql = queryStub.mock.calls[0][0] as string;
+      expect(sql.match(/Timestamp <= \S+ \+ INTERVAL 2 DAY/g)).toHaveLength(2);
+    });
+
     it("returns empty statistics without querying when no organizations are selected", async () => {
       const queryStub = vi.spyOn(DAO, "query").mockReturnValue(undefined as any);
 

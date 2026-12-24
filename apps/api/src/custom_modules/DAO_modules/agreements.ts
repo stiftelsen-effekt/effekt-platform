@@ -1,5 +1,6 @@
 import { DAO } from "../DAO";
 import { dbClockColumn, instantRangeClauses, type InstantRange } from "../osloDays";
+import { campaignCodesSql, codeEnteredBeforeAgreement } from "../referralCode";
 
 /**
  * Recurring agreements across providers (Vipps and AvtaleGiro) in one
@@ -104,20 +105,6 @@ export type AgreementStatistics = {
 const str = (expression: string) =>
   `CAST(${expression} AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_ai_ci`;
 
-/**
- * Joined by KID. A KID can carry more than one referral code over time (the same KID is
- * reused for later donations/agreements with the same split, see Donation_referral_codes in
- * schema.prisma), so this concatenates distinct codes, most recent first.
- */
-const campaignCodesJoin = `
-    LEFT JOIN (
-      SELECT
-        KID,
-        GROUP_CONCAT(DISTINCT Referral_code ORDER BY Timestamp DESC SEPARATOR ', ') as campaign_codes
-      FROM Donation_referral_codes
-      GROUP BY KID
-    ) CampaignCodes`;
-
 const providerQueries: Record<AgreementProvider, string> = {
   vipps: `
     SELECT
@@ -140,12 +127,11 @@ const providerQueries: Record<AgreementProvider, string> = {
       CAST(NULL AS DATETIME) AS lastUpdatedDb,
       CAST(VA.cancellation_date AS DATETIME) AS cancelled,
       ${str("VA.paused_until_date")} AS pausedUntil,
-      ${str("CampaignCodes.campaign_codes")} AS campaignCode,
+      ${str(campaignCodesSql("VA.KID", "VA.timestamp_created", codeEnteredBeforeAgreement))} AS campaignCode,
       (D.Fundraiser_transaction_ID IS NOT NULL) AS fundraiser
     FROM Vipps_agreements VA
     INNER JOIN Donors ON Donors.ID = VA.donorID
-    INNER JOIN Distributions D ON D.KID = VA.KID
-    ${campaignCodesJoin} ON CampaignCodes.KID = VA.KID`,
+    INNER JOIN Distributions D ON D.KID = VA.KID`,
 
   avtalegiro: `
     SELECT
@@ -167,12 +153,11 @@ const providerQueries: Record<AgreementProvider, string> = {
       AG.last_updated AS lastUpdatedDb,
       CAST(AG.cancelled AS DATETIME) AS cancelled,
       ${str("NULL")} AS pausedUntil,
-      ${str("CampaignCodes.campaign_codes")} AS campaignCode,
+      ${str(campaignCodesSql("AG.KID", "AG.created", codeEnteredBeforeAgreement))} AS campaignCode,
       (D.Fundraiser_transaction_ID IS NOT NULL) AS fundraiser
     FROM Avtalegiro_agreements AG
     INNER JOIN Distributions D ON D.KID = AG.KID
-    INNER JOIN Donors ON Donors.ID = D.Donor_ID
-    ${campaignCodesJoin} ON CampaignCodes.KID = AG.KID`,
+    INNER JOIN Donors ON Donors.ID = D.Donor_ID`,
 };
 
 /** ORDER BY expressions per sort column. Ids are text; shorter ids first so numbers sort numerically */

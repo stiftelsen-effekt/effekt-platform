@@ -15,6 +15,7 @@ import { RequestLocale } from "../../middleware/locale";
 import { publishEvent } from "../daoEvents";
 import { toOrgChartColor, type OrgChartColor } from "../orgChartColors";
 import { enqueueTidbytDonationConfirmed } from "../../tidbyt/tidbytWorkerEnqueue";
+import { campaignCodesSql, codeEnteredBefore } from "../referralCode";
 
 /** @typedef Donation
  * @prop {number} id
@@ -223,6 +224,7 @@ async function getAll(
         where.push(`EXISTS (
           SELECT 1 FROM Donation_referral_codes DRC_F
           WHERE DRC_F.KID = Donations.KID_fordeling
+            AND ${codeEnteredBefore("DRC_F", "Donations.timestamp_confirmed")}
             AND DRC_F.Referral_code LIKE ${sqlString.escape(`%${escapeLike(filter.campaignCode.trim())}%`)}
         )`);
       }
@@ -295,16 +297,6 @@ async function getAll(
     // Donation id breaks ties (many donations share a timestamp or amount), so pages don't
     // overlap. The secondary indexes end in the id, so this still reads an index in order.
     const tieBreak = sortsOnDonations && sortColumn !== "ID" ? `, Donations.ID ${direction}` : "";
-    const campaignCodesJoin = `
-        LEFT JOIN (
-          SELECT
-            KID,
-            GROUP_CONCAT(DISTINCT Referral_code ORDER BY Timestamp DESC SEPARATOR ', ') as campaign_codes
-          FROM Donation_referral_codes
-          GROUP BY KID
-        ) CampaignCodes
-          ON CampaignCodes.KID = Donations.KID_fordeling`;
-
     const pageQuery = `
         ${withClause}
         SELECT ${sortsOnDonations ? "STRAIGHT_JOIN" : ""}
@@ -316,7 +308,7 @@ async function getAll(
           Donations.KID_fordeling,
           Donations.timestamp_confirmed,
           ${taxUnitTypeFildDefinition} as tax_unit_type,
-          CampaignCodes.campaign_codes
+          ${campaignCodesSql("Donations.KID_fordeling", "Donations.timestamp_confirmed")} AS campaign_codes
         FROM Donations
         INNER JOIN Donors
           ON Donations.Donor_ID = Donors.ID
@@ -328,7 +320,6 @@ async function getAll(
           ON Distributions.Tax_unit_ID = Tax_unit.ID
         ${organizationJoin}
         ${fundraiserJoin}
-        ${campaignCodesJoin}
         WHERE ${whereClause}
         ORDER BY ${sortColumn} ${direction}${tieBreak}
         LIMIT ? OFFSET ?`;
@@ -853,7 +844,7 @@ async function getByDonorId(donorId: number | string, from?: Date): Promise<Arra
       Donor.email,
       Payment.payment_name,
       Distributions.Tax_unit_ID,
-      CampaignCodes.campaign_codes
+      ${campaignCodesSql("Donation.KID_fordeling", "Donation.timestamp_confirmed")} AS campaign_codes
 
     FROM Donations as Donation
 
@@ -865,15 +856,6 @@ async function getByDonorId(donorId: number | string, from?: Date): Promise<Arra
 
     INNER JOIN Distributions
       ON KID = KID_fordeling
-
-    LEFT JOIN (
-      SELECT
-        KID,
-        GROUP_CONCAT(DISTINCT Referral_code ORDER BY Timestamp DESC SEPARATOR ', ') as campaign_codes
-      FROM Donation_referral_codes
-      GROUP BY KID
-    ) as CampaignCodes
-      ON CampaignCodes.KID = Donation.KID_fordeling
 
     WHERE
         Donation.Donor_ID = ?

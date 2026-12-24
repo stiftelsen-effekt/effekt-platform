@@ -90,6 +90,9 @@ them decides the clock; this app doesn't read them for display.
 - `CURDATE()` / `YEAR(CURDATE())` against app dates (`VA.paused_until_date`, tax-year queries, cost YTD):
   differ only between 22:00 and 24:00 UTC.
 - `AutoGiro_agreement_charges.claim_date > NOW()` (Swedish).
+- `Donation_referral_codes.Timestamp` (DB clock) against `Donations.timestamp_confirmed` (UTC, sometimes only a
+  date) decides whether a campaign code belongs to a donation. Two days of slack cover the difference
+  (`referralCode.ts`). Against agreements' created columns both are DB clock, so there is none.
 - Legacy REST date filters (`filter.created`, `filter.registered` in the AvtaleGiro, Vipps, donor and
   fundraiser list functions) compare DB-clock columns with app dates without the shift. tRPC uses the
   `createdRange` / `registeredRange` filters, which shift.

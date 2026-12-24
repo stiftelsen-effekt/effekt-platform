@@ -5,6 +5,7 @@ import * as sqlString from "sqlstring";
 import { RequestLocale } from "../../middleware/locale";
 import { normalizeDonorEmail } from "../donorEmail";
 import { dbClockColumn, instantRangeClauses, type InstantRange } from "../osloDays";
+import { codeEnteredBefore } from "../referralCode";
 
 //region Get
 
@@ -358,6 +359,7 @@ async function getAll(
         SELECT 1
         FROM Donations D_CC
         INNER JOIN Donation_referral_codes DRC_F ON DRC_F.KID = D_CC.KID_fordeling
+          AND ${codeEnteredBefore("DRC_F", "D_CC.timestamp_confirmed")}
         WHERE D_CC.Donor_ID = Donors.ID
           AND DRC_F.Referral_code LIKE ${sqlString.escape(`%${filter.campaignCode}%`)}
       )`);
@@ -422,6 +424,7 @@ async function getAll(
         GROUP_CONCAT(DISTINCT DRC.Referral_code ORDER BY DRC.Timestamp DESC SEPARATOR ', ') as campaign_codes
       FROM Donations
       INNER JOIN Donation_referral_codes DRC ON DRC.KID = Donations.KID_fordeling
+        AND ${codeEnteredBefore("DRC", "Donations.timestamp_confirmed")}
       GROUP BY Donations.Donor_ID
     ),
     FilteredDonors AS (
