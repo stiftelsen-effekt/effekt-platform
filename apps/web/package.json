@@ -49,7 +49,7 @@
     "html-react-parser": "^6.1.12",
     "katex": "catalog:",
     "luxon": "catalog:",
-    "next": "^16.5.0",
+    "next": "^16.5.1",
     "next-plausible": "^4.0.0",
     "next-sanity": "^13.5.2",
     "next-seo": "^7.3.0",
