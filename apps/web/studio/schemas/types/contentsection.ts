@@ -67,6 +67,7 @@ export default defineType({
         { type: "videoembed" },
         { type: "fullvideo" },
         { type: "testimonials" },
+        { type: "testimonialcarousel" },
         { type: "blocktables" },
         { type: "reference", to: [{ type: "contactinfo" }] },
         { type: "newslettersignup" },

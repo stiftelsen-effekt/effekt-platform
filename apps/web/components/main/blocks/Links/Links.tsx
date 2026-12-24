@@ -95,7 +95,7 @@ export const getHref = (
   }
 };
 
-const validateLink: (link: LinkType | NavLink) => boolean = (link) => {
+export const validateLink: (link: LinkType | NavLink) => boolean = (link) => {
   if (link._type === "navitem") return link.slug !== undefined && link.slug !== null;
   else return link.url !== undefined && link.url !== null;
 };

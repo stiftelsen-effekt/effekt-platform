@@ -26,6 +26,7 @@ import columns from "./types/columns";
 import intervention from "./types/intervention";
 import interventionwidget from "./types/interventionwidget";
 import testimonials from "./types/testimonials";
+import testimonialcarousel from "./types/testimonialcarousel";
 import articleheader from "./types/articleheader";
 import normalimage from "./types/normalimage";
 import fullvideo from "./types/fullvideo";
@@ -146,6 +147,7 @@ export const types = [
   taxdeductionwidget,
   dkgavebrevtaxwidget,
   testimonials,
+  testimonialcarousel,
   fullvideo,
   newslettersignup,
   htmlembed,
