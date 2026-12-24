@@ -178,6 +178,8 @@ export async function registerPendingDonation(
     }
   }
 
+  const referralCode = normalizeReferralCode(parsedData.referralCode);
+
   /** Use new KID for avtalegiro */
   if (donationObject.method == methods.AVTALEGIRO) {
     if (fundraiser) {
@@ -200,7 +202,9 @@ export async function registerPendingDonation(
   } else {
     //Try to get existing KID if not a fundraiser
     // For fundraisers, we always create a new KID to store the message and fundraiser ID
-    if (!fundraiser && !options.onNewKID) {
+    // A campaign code is stored on the KID, so a donation with one gets a KID of its own. On a
+    // reused KID the code would also count for the donor's (or all anonymous donors') other donations
+    if (!fundraiser && !options.onNewKID && !referralCode) {
       donationObject.KID = await DAO.distributions.getKIDbySplit(
         {
           donorId: donationObject.donorID,
@@ -236,6 +240,16 @@ export async function registerPendingDonation(
     }
   }
 
+  // Before the payment is started: until the code is stored, the new KID could be reused by another
+  // registration with the same donor (such as the anonymous one) and split
+  if (referralCode && donationObject.KID) {
+    try {
+      await DAO.donationReferralCodes.add(donationObject.KID, referralCode);
+    } catch (error) {
+      console.error("Failed to store referral code for KID %s:", donationObject.KID, error);
+    }
+  }
+
   if (options.onNewKID) {
     await options.onNewKID(donationObject.KID!, donationObject.donorID);
   }
@@ -261,15 +275,6 @@ export async function registerPendingDonation(
     );
   } catch (error) {
     console.error(error);
-  }
-
-  const referralCode = normalizeReferralCode(parsedData.referralCode);
-  if (referralCode && donationObject.KID) {
-    try {
-      await DAO.donationReferralCodes.add(donationObject.KID, referralCode);
-    } catch (error) {
-      console.error("Failed to store referral code for KID %s:", donationObject.KID, error);
-    }
   }
 
   const registrationToken = donationObject.KID

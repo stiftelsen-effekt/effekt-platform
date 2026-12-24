@@ -51,6 +51,7 @@ const testDbConfigured = [
   "REGRANTING_SEED_DB_URL",
   "TIMESTAMPS_TEST_DB_URL",
   "FUNDRAISERS_TEST_DB_URL",
+  "CAMPAIGN_CODES_TEST_DB_URL",
   "IMPACT_TEST_DB_URL",
 ].some((name) => !!process.env[name]);
 

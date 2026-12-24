@@ -632,6 +632,36 @@ describe("DAO Distributions", () => {
     });
   });
 
+  describe("getKIDbySplit", () => {
+    const input = {
+      donorId: 7,
+      taxUnitId: null,
+      causeAreas: [
+        {
+          id: 1,
+          percentageShare: "100",
+          standardSplit: false,
+          organizations: [{ id: 5, percentageShare: "100" }],
+        },
+      ],
+    } as any;
+
+    it("leaves out KIDs with a campaign code, except the current KID", async () => {
+      const query = vi.spyOn(DAO, "query").mockResolvedValue([[], []]);
+
+      await DAO.distributions.getKIDbySplit(input);
+      await DAO.distributions.getKIDbySplit(input, 0, 8, "11112222");
+
+      const [sql, params] = query.mock.calls[0];
+      expect((sql as string).replace(/\s+/g, " ")).toContain(
+        "( D.KID = ? OR NOT EXISTS (SELECT 1 FROM Donation_referral_codes AS DRC WHERE DRC.KID = D.KID) )",
+      );
+      expect(params).not.toContain("11112222");
+      expect(query.mock.calls[1][1]).toContain("11112222");
+      query.mockRestore();
+    });
+  });
+
   describe("getSplitByKID", () => {
     it("Gets a distribution split for a KID", async () => {
       const queryStub = vi.spyOn(DAO, "query").mockReturnValue(undefined as any);

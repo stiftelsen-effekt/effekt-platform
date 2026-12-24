@@ -124,7 +124,12 @@ export async function updateAgreementDistribution(
   /**
    * Check for existing distribution
    */
-  const existingDistributionKID = await DAO.distributions.getKIDbySplit(validatedDistribution);
+  const existingDistributionKID = await DAO.distributions.getKIDbySplit(
+    validatedDistribution,
+    undefined,
+    undefined,
+    existingAgreement.KID,
+  );
 
   if (existingDistributionKID) {
     KID = existingDistributionKID;

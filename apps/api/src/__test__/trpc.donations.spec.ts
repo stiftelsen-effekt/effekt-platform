@@ -221,7 +221,7 @@ describe("tRPC donations router", () => {
       vi.spyOn(DAO.donations, "getByID").mockResolvedValue(existingDonation as any);
       const update = vi.spyOn(DAO.donations, "update").mockResolvedValue(undefined);
       vi.spyOn(DAO.distributions, "getSplitByKID").mockResolvedValue({} as any);
-      vi.spyOn(DAO.distributions, "getKIDbySplit").mockResolvedValue("87654321");
+      const bySplit = vi.spyOn(DAO.distributions, "getKIDbySplit").mockResolvedValue("87654321");
       const updateKID = vi.spyOn(DAO.donations, "updateKIDById").mockResolvedValue(true);
       const updateDonor = vi.spyOn(DAO.donations, "updateDonorId").mockResolvedValue(undefined);
 
@@ -238,6 +238,8 @@ describe("tRPC donations router", () => {
       );
       expect(update.mock.calls[0][0].timestamp!.toISOString()).toBe("2025-03-01T10:00:00.000Z");
       expect(update.mock.calls[0][0].paymentId).toBeUndefined();
+      // The donation's own KID is kept if it still matches, also when it has a campaign code
+      expect(bySplit.mock.calls[0][3]).toBe(existingDonation.KID);
       expect(updateKID).toHaveBeenCalledExactlyOnceWith(42, "87654321");
       expect(updateDonor).toHaveBeenCalledExactlyOnceWith(42, 8);
     });
