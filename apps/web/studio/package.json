@@ -19,9 +19,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@sanity/icons": "^5.4.0",
+    "@sanity/icons": "^5.4.1",
     "@sanity/table": "^3.1.22",
-    "@sanity/ui": "^4.4.14",
+    "@sanity/ui": "^4.4.16",
     "@sanity/vision": "^6.27.0",
     "date-fns": "catalog:",
     "katex": "catalog:",
