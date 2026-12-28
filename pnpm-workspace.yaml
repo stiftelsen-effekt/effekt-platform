@@ -14,7 +14,7 @@ catalog:
   "@trpc/tanstack-react-query": 11.36.6
   "@types/luxon": 3.7.6
   "@types/node": 24.19.5
-  "@types/react": 19.3.3
+  "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
   "@vitest/coverage-v8": 5.1.2
   cross-env: 10.1.0
@@ -23,8 +23,8 @@ catalog:
   katex: 0.19.1
   luxon: 3.7.2
   norwegian-workdays: github:stiftelsen-effekt/norwegian-workdays#v1.1.0
-  oxlint: 1.97.0
-  prettier: 3.10.2
+  oxlint: 1.98.0
+  prettier: 3.10.3
   react: 19.3.1
   react-dom: 19.3.1
   react-feather: 2.0.10
