@@ -1,0 +1,258 @@
+// The year report uses the gift card page's slides (GiftcardRecipient/GiftPage.module.scss);
+// only what that page doesn't have is here.
+
+.report {
+  // The names of lying bars above them, as on the slide of where the money went
+  --hbar-columns: 1fr;
+  --hbar-gap: 0.5rem;
+
+  overflow-wrap: anywhere;
+
+  // A chart over its text, when the chart has no source line between them
+  figure + p {
+    margin-top: 1rem;
+  }
+}
+
+.hidden {
+  composes: hidden from "./Cover.module.scss";
+}
+
+.whereTitle {
+  @media (min-width: 1100px) {
+    align-self: start;
+  }
+}
+
+.shares {
+  // Room for "100 %" and the gap before it
+  --number: 3.4em;
+
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(0.9rem, 2.8vh, 1.9rem);
+}
+
+.shareLabel {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: var(--type-body);
+  line-height: 1.3;
+}
+
+.shareRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: var(--type-lead);
+  line-height: 1;
+}
+
+.shareBar {
+  flex-shrink: 0;
+  width: 0;
+  height: clamp(26px, 5.2vh, 52px);
+  background: currentColor;
+  transition: width 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  &[data-filled="true"] {
+    width: calc((100% - var(--number)) * var(--share));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    width: calc((100% - var(--number)) * var(--share));
+    transition: none;
+  }
+}
+
+.shareBar[data-outlined="true"] {
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  background: none;
+}
+
+// Kroner after the bars instead of percent
+.amounts {
+  --number: 6em;
+
+  gap: clamp(0.75rem, 2.2vh, 1.5rem);
+
+  @media (max-width: 1099px) {
+    .shareBar {
+      height: 26px;
+    }
+  }
+}
+
+.areaTitle {
+  // Danish area names are long; at display size "og" is left on a line of its own
+  font-size: var(--type-title);
+  line-height: 1.08;
+  margin-bottom: clamp(1.25rem, 4vh, 2.5rem);
+}
+
+.fund {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+// On a line of its own
+.fundName {
+  display: block;
+}
+
+.fundText {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: clamp(2rem, 6vh, 4rem);
+  padding-top: clamp(1.25rem, 3vh, 2rem);
+  border-top: 1px solid currentColor;
+  font-size: var(--type-lead);
+  line-height: 1.4;
+
+  @media (min-width: 1100px) {
+    max-width: 44rem;
+    font-size: clamp(18px, min(1.55vw, 2.7vh), 26px);
+    line-height: 1.5;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.fundExamples {
+  margin: clamp(1.75rem, 5vh, 3rem) 0 0;
+  font-size: var(--type-body);
+  line-height: 1.4;
+  opacity: 0.75;
+}
+
+.shareNumber {
+  white-space: nowrap;
+}
+
+// On narrow screens the unit is beside the number, or under it when both are too long for a line
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  margin: clamp(0.75rem, 2.5vh, 1.5rem) 0 clamp(1rem, 3vh, 1.75rem);
+  line-height: 0.95;
+
+  @media (min-width: 1100px) {
+    display: block;
+  }
+}
+
+.figureNumber {
+  display: block;
+  font-size: clamp(88px, min(13vw, 24vh), 260px);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+// Always about the same size, however many: a full row ends where the line over it does
+.report .figureSquares {
+  grid-template-columns: repeat(auto-fill, minmax(clamp(22px, 4vw, 36px), 1fr));
+  gap: 4px;
+  max-width: none;
+
+  @media (min-width: 1100px) {
+    gap: 6px;
+  }
+}
+
+.figureAlone {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+
+  // The line the other figures have over their squares
+  > div + div {
+    max-width: 44rem;
+    margin-top: clamp(1.5rem, 4vh, 2.5rem);
+    padding-top: clamp(1.25rem, 3vh, 2rem);
+    border-top: 1px solid currentColor;
+  }
+}
+
+.figureUnit {
+  display: block;
+  font-size: var(--type-title);
+
+  @media (min-width: 1100px) {
+    margin-top: 0.15em;
+  }
+}
+
+.note {
+  max-width: 38rem;
+  margin: 1.25rem 0 0;
+  font-size: var(--type-body);
+  line-height: 1.55;
+  opacity: 0.75;
+}
+
+.emptySquare {
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  opacity: 0.5;
+}
+
+.more {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--type-lead);
+  line-height: 1.35;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1rem 0;
+    border-top: 1px solid currentColor;
+  }
+
+  span {
+    white-space: nowrap;
+  }
+}
+
+.index {
+  min-height: 80vh;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 8rem clamp(1.25rem, 5vw, 5rem) 4rem;
+
+  ul {
+    list-style: none;
+    margin: 2rem 0 0;
+    padding: 0;
+  }
+
+  a {
+    display: block;
+    padding: 1.25rem 0;
+    border-top: 1px solid currentColor;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover strong {
+      text-decoration: underline;
+    }
+  }
+
+  strong {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 400;
+  }
+}

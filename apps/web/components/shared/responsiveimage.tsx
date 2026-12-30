@@ -18,6 +18,8 @@ export const ResponsiveImage: React.FC<{
   coverAspectRatio?: number;
   /** For layout="cover": keep the image's hotspot in view (object-position) instead of the centre */
   focusHotspot?: boolean;
+  /** The Sanity project and dataset the image is in, when not this website's own */
+  source?: { projectId: string; dataset: string };
 }> = ({
   image,
   alt,
@@ -27,6 +29,7 @@ export const ResponsiveImage: React.FC<{
   layout = "fill",
   coverAspectRatio,
   focusHotspot,
+  source,
 }) => {
   if (!image) {
     return null;
@@ -43,7 +46,7 @@ export const ResponsiveImage: React.FC<{
     return null;
   }
 
-  const { projectId, dataset } = projectConfig;
+  const { projectId, dataset } = source ?? projectConfig;
   const baseUrl = `https://cdn.sanity.io/images/${projectId}/${dataset}/`;
 
   // Extract LQIP for preview

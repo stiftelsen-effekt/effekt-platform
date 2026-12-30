@@ -625,10 +625,15 @@ $wide: 1100px; // two columns from here
 // Small text that must still read easily: what a big number counts, a chart's title. Never the
 // global caption size, which is 12px on some laptop widths; shorten the text instead of shrinking it.
 .statLabel,
+.statLead,
 .chartTitle {
   display: block;
   font-size: var(--type-body);
   line-height: 1.35;
+}
+
+.statLead {
+  margin-bottom: 0.5rem;
 }
 
 .chartTitle {
@@ -651,6 +656,22 @@ $wide: 1100px; // two columns from here
   white-space: nowrap;
   margin-bottom: 0.75rem;
   font-variant-numeric: tabular-nums;
+}
+
+.counting {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.countingFinal {
+  visibility: hidden;
+}
+
+.countingNow {
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 
 // Draws from left to right, like an axis
@@ -910,6 +931,10 @@ $wide: 1100px; // two columns from here
 // ----- Horizontal bars ---------------------------------------------------------------------
 
 .hbars {
+  --hbar-value-size: clamp(20px, 2.4vw, 32px);
+  // Room for "100 %" and the gap before it
+  --hbar-value: calc(var(--hbar-value-size) * 2.9 + 0.75rem);
+
   display: grid;
   gap: clamp(0.75rem, 2vh, 1.25rem);
   max-width: 36rem;
@@ -917,9 +942,10 @@ $wide: 1100px; // two columns from here
 
 .hbarRow {
   display: grid;
-  grid-template-columns: 9rem 1fr;
+  // The year report puts the names above the bars
+  grid-template-columns: var(--hbar-columns, var(--hbar-label, 9rem) 1fr);
   align-items: center;
-  gap: 1rem;
+  gap: var(--hbar-gap, 1rem);
 }
 
 .hbarLabel {
@@ -935,6 +961,7 @@ $wide: 1100px; // two columns from here
 }
 
 .hbar {
+  flex-shrink: 0;
   height: 100%;
   box-sizing: border-box;
   border: 1px solid currentColor;
@@ -952,7 +979,7 @@ $wide: 1100px; // two columns from here
 }
 
 .hbarValue {
-  font-size: clamp(20px, 2.4vw, 32px);
+  font-size: var(--hbar-value-size);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
