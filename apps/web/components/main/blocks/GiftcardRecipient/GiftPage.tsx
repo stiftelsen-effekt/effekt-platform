@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { SanityImageObject } from "@sanity/image-url";
 import type { GiftcardGift } from "@effekt/api/giftcard";
@@ -21,7 +21,11 @@ import styles from "./GiftPage.module.scss";
 // A static import: served from /_next/static, which the consent proxy (proxy.page.ts) leaves alone
 import logo from "../../../../public/logo-cropped.svg";
 
-type Image = SanityImageObject & { alt?: string };
+type Image = SanityImageObject & {
+  alt?: string;
+  /** Only for a picture in another Sanity project than the website's own */
+  source?: { projectId: string; dataset: string };
+};
 
 type ChartData = {
   title?: string | null;
@@ -51,11 +55,12 @@ type WaffleData = {
   caption?: string | null;
 };
 
-type Chapter = {
+export type Chapter = {
   _key: string;
   heading?: string | null;
   text?: string | null;
-  stat?: { value?: string | null; label?: string | null } | null;
+  /** `lead` is a line above the number, for a sentence that runs through it */
+  stat?: { value?: string | null; label?: string | null; lead?: string | null } | null;
   waffle?: WaffleData | null;
   map?: { countries?: string[] | null; caption?: string | null } | null;
   chart?: ChartData | null;
@@ -113,9 +118,12 @@ export const splitNumber = (text: string): [string, number, string, number] | nu
   return [text.slice(0, match.index), value, text.slice(match.index + match[0].length), decimals];
 };
 
-/** Norwegian number format with a fixed number of decimals: 400 000, 2,1 */
-export const formatNumber = (n: number, decimals = 0) =>
-  n.toLocaleString("nb-NO", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+/** Number format with a fixed number of decimals, Norwegian by default: 400 000, 2,1 */
+export const formatNumber = (n: number, decimals = 0, locale = "nb-NO") =>
+  n.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+
+/** The number format of the slides' numbers; the year report sets it to Danish for Danish donors */
+export const NumberLocaleContext = createContext("nb-NO");
 
 const formatGivenAt = (iso: string) =>
   new Date(iso).toLocaleDateString("nb-NO", {
@@ -173,7 +181,7 @@ export const GiftPage: React.FC<{
 );
 
 /** The site's logo from the site settings; the bundled wordmark if there is none */
-const SiteLogo: React.FC<{ image?: SanityImageObject | null; priority?: boolean }> = ({
+export const SiteLogo: React.FC<{ image?: SanityImageObject | null; priority?: boolean }> = ({
   image,
   priority,
 }) =>
@@ -371,7 +379,7 @@ export const barValue = (n?: number | null): number =>
   typeof n === "number" && Number.isFinite(n) ? Math.max(0, n) : 0;
 
 /** One full-screen slide that fades in when it is reached */
-const Slide: React.FC<{
+export const Slide: React.FC<{
   className?: string;
   dark?: boolean;
   innerRef?: React.MutableRefObject<HTMLElement | null>;
@@ -451,7 +459,7 @@ const Counter: React.FC<{ to: number; start: boolean; unit: string }> = ({ to, s
   );
 };
 
-const StoryChapter: React.FC<{
+export const StoryChapter: React.FC<{
   chapter: Chapter;
   dark: boolean;
 }> = ({ chapter, dark }) => {
@@ -486,6 +494,7 @@ const StoryChapter: React.FC<{
           <Stat
             value={chapter.stat.value}
             label={chapter.stat.label}
+            lead={chapter.stat.lead}
             start={visible}
             large={statBeside}
           />
@@ -548,6 +557,7 @@ const StoryChapter: React.FC<{
                   priority
                   image={chapter.image!}
                   alt={chapter.image!.alt ?? ""}
+                  source={chapter.image!.source}
                   layout="cover"
                   focusHotspot
                   sizes="(min-width: 1181px) 50vw, 100vw"
@@ -567,27 +577,45 @@ const StoryChapter: React.FC<{
   );
 };
 
+/**
+ * A number that is counting up, in the room its final value takes, so that nothing around it moves
+ * or wraps differently on the way.
+ */
+export const Counting: React.FC<{ now: string; final: string }> = ({ now, final }) => (
+  <span className={styles.counting}>
+    <span className={styles.countingFinal} aria-hidden>
+      {final}
+    </span>
+    <span className={styles.countingNow}>{now}</span>
+  </span>
+);
+
 /** A big number that counts up over a rule that draws itself */
-const Stat: React.FC<{
+export const Stat: React.FC<{
   value: string;
   label?: string | null;
+  lead?: string | null;
   start: boolean;
   /** Alone in its column: larger, and may break between words (never inside the number) */
   large?: boolean;
-}> = ({ value, label, start, large }) => {
+}> = ({ value, label, lead, start, large }) => {
+  const locale = useContext(NumberLocaleContext);
   const parts = splitNumber(value);
   const decimals = parts?.[3] ?? 0;
   const count = useCountUp(parts?.[1] ?? 0, start, 1400, decimals);
   return (
     <div className={`${styles.stat} ${large ? styles.statLarge : ""}`} data-visible={start}>
+      {lead && <span className={styles.statLead}>{lead}</span>}
       <span className={styles.statValue} aria-label={value}>
         {parts ? (
           <>
             {parts[0]}
             {/* The number keeps its unit: "Over / 400 000", never "Rundt 70 / kr" */}
             <span className={styles.statNumber}>
-              {formatNumber(count, decimals)}
-              {parts[2]}
+              <Counting
+                now={`${formatNumber(count, decimals, locale)}${parts[2]}`}
+                final={`${formatNumber(parts[1], decimals, locale)}${parts[2]}`}
+              />
             </span>
           </>
         ) : (
@@ -605,7 +633,7 @@ const Stat: React.FC<{
  * stacks on top, outlined and hatched (what would have been), and grows with it. Callouts (big
  * numbers) count up beside the chart once the bars are done.
  */
-const BarChart: React.FC<{ chart: ChartData; start: boolean }> = ({ chart, start }) =>
+export const BarChart: React.FC<{ chart: ChartData; start: boolean }> = ({ chart, start }) =>
   chart.horizontal ? (
     <HorizontalBars chart={chart} start={start} />
   ) : (
@@ -628,7 +656,9 @@ const HorizontalBars: React.FC<{ chart: ChartData; start: boolean }> = ({ chart,
                 className={styles.hbar}
                 data-highlight={bar.highlight ?? false}
                 style={{
-                  width: `${(barValue(bar.value) / max) * 100}%`,
+                  // Of the track without the room for the number, so the longest bars keep their
+                  // proportions instead of being squeezed by it
+                  width: `calc((100% - var(--hbar-value)) * ${barValue(bar.value) / max})`,
                   transitionDelay: `${200 + i * 250}ms`,
                 }}
               />
@@ -647,8 +677,9 @@ const HorizontalBars: React.FC<{ chart: ChartData; start: boolean }> = ({ chart,
 };
 
 const HBarValue: React.FC<{ value: number; start: boolean }> = ({ value, start }) => {
+  const locale = useContext(NumberLocaleContext);
   const count = useCountUp(value, start, 1100);
-  return <span className={styles.hbarValue}>{formatNumber(count)} %</span>;
+  return <span className={styles.hbarValue}>{formatNumber(count, 0, locale)} %</span>;
 };
 
 const ColumnChart: React.FC<{ chart: ChartData; start: boolean }> = ({ chart, start }) => {
